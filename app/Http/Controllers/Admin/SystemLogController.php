@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Services\Logging\PaymentPageLogs;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -18,7 +19,7 @@ class SystemLogController extends Controller
     public function index(Request $request): View
     {
         abort_unless($request->user()?->can('system.logs'), 403, 'You do not have access to the logs.');
-        $tab = in_array($request->input('tab'), ['api', 'app', 'logins'], true) ? $request->input('tab') : 'api';
+        $tab = in_array($request->input('tab'), ['api', 'app', 'payments', 'logins'], true) ? $request->input('tab') : 'api';
         $search = trim((string) $request->input('search'));
         $level = $request->input('level');
         $since = CarbonImmutable::now()->subDay()->utc()->format('Y-m-d H:i:s.uP');
@@ -42,6 +43,28 @@ class SystemLogController extends Controller
             $rows = $query->orderByDesc('l.logged_at')->orderByDesc('l.id')->paginate(50)->withQueryString();
             $sources = DB::table('server_logs')->distinct()->orderBy('source')->pluck('source');
             $summary = DB::table('server_logs')->where('logged_at', '>=', $since)->select('level', DB::raw('count(*) as n'))->groupBy('level')->pluck('n', 'level');
+        } elseif ($tab === 'payments') {
+            // Payment page problems the apps reported; "all" shows the whole trail.
+            $kind = $request->input('level');
+            $everything = $request->input('source') === 'all' || ($kind && ! in_array($kind, PaymentPageLogs::PROBLEMS, true));
+            $events = $everything ? PaymentPageLogs::ALL : PaymentPageLogs::PROBLEMS;
+            $query = PaymentPageLogs::query($events);
+            $customers($query, 'l.customer_id');
+            if ($kind) {
+                $query->where('l.event', $kind);
+            }
+            if ($search !== '') {
+                $like = '%'.mb_strtolower($search).'%';
+                $payments = DB::table('booking_payments')->where('pnr', strtoupper($search))->pluck('id')->map(fn ($id) => (string) $id)->all();
+                $query->where(fn ($q) => $q->whereRaw('lower(cast(l.detail as text)) like ?', [$like])->orWhere('l.device_id', $search)
+                    ->orWhereRaw("lower(coalesce(c.email, '')) like ?", [$like])->orWhereRaw("lower(coalesce(c.zenith_login, '')) like ?", [$like])
+                    ->when($payments !== [], fn ($q) => $q->orWhereIn('l.detail->payment', $payments)));
+            }
+            $rows = $query->orderByDesc('l.received_at')->orderByDesc('l.id')->paginate(50)->withQueryString();
+            PaymentPageLogs::withContext($rows->getCollection());
+            $sources = collect();
+            $summary = DB::table('app_logs')->where('received_at', '>=', $since)->whereIn('event', PaymentPageLogs::PROBLEMS)
+                ->select('event', DB::raw('count(*) as n'))->groupBy('event')->pluck('n', 'event');
         } elseif ($tab === 'app') {
             $query = DB::table('app_logs as l')->select('l.*');
             $customers($query, 'l.customer_id');

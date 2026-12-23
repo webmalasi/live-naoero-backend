@@ -6,6 +6,7 @@
     <meta name="robots" content="noindex">
     <meta name="theme-color" content="#012169">
     <title>Secure payment · Naoero Airlines</title>
+    @include('partials.favicon')
     <style>
         :root {
             --navy: #012169; --navy-2: #0a2d7a; --gold: #ffc631; --ink: #1b2a4a; --muted: #6b7690;

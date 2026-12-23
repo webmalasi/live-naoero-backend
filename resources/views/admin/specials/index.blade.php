@@ -34,10 +34,10 @@
             <div class="naoero-card bg-white border border-slate-200 overflow-hidden flex flex-col justify-between">
                 <div>
                     <!-- Image with price overlay -->
-                    <div class="relative h-44 bg-navy-950 overflow-hidden group">
-                        <img src="{{ $offer->image_url }}" 
+                    <div class="relative h-64 bg-navy-950 overflow-hidden group">
+                        <img src="{{ $offer->images[0] ?? $offer->image_url }}" 
                              alt="{{ $offer->title }}" 
-                             class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
+                             class="w-full h-full object-contain"
                              onerror="this.src='https://images.unsplash.com/photo-1507525428034-b723cf961d3e?auto=format&fit=crop&w=800&q=80'">
                         <div class="absolute inset-0 bg-gradient-to-t from-navy-950/80 via-transparent to-transparent"></div>
 
@@ -50,9 +50,13 @@
                         @endif
 
                         <div class="absolute top-3 right-3">
-                            <span class="px-2.5 py-1 rounded-full text-xs font-bold shadow-sm {{ $offer->is_active ? 'bg-emerald-500 text-white' : 'bg-rose-500 text-white' }}">
-                                {{ $offer->is_active ? 'Active' : 'Expired' }}
+                            <span class="px-2.5 py-1 rounded-full text-xs font-bold shadow-sm {{ $offer->is_active && ! ($offer->valid_until && $offer->valid_until->lt(today())) ? 'bg-emerald-500 text-white' : 'bg-rose-500 text-white' }}">
+                                @php($ended = $offer->valid_until && $offer->valid_until->lt(today()))
+                                {{ ! $offer->is_active ? 'Hidden' : ($ended ? 'Ended' : 'Shown') }}
                             </span>
+                            @if(count($offer->images) > 1)
+                                <span class="ml-1 px-2.5 py-1 rounded-full text-xs font-bold shadow-sm bg-white/90 text-navy">{{ count($offer->images) }} pictures</span>
+                            @endif
                         </div>
 
                         <div class="absolute bottom-3 left-3 right-3 text-white flex items-end justify-between">

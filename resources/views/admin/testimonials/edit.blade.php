@@ -153,7 +153,7 @@
             </div>
 
             <div>
-                <textarea name="quote" 
+                <textarea data-no-editor="true" name="quote" 
                           rows="6" 
                           required
                           class="wysiwyg-editor w-full px-3.5 py-2.5 text-sm rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-accent/40 focus:border-accent font-sans">{{ old('quote', $testimonial->quote) }}</textarea>

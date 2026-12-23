@@ -50,7 +50,7 @@
 
             <div>
                 <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">Port Specific Notes</label>
-                <textarea name="notes" rows="2" placeholder="Optional notes regarding early bag drop or immigration..." class="w-full px-3.5 py-2.5 text-sm rounded-xl border border-slate-200 focus:ring-2 focus:ring-navy">{{ old('notes') }}</textarea>
+                <textarea data-no-editor="true" name="notes" rows="2" placeholder="Optional notes regarding early bag drop or immigration..." class="w-full px-3.5 py-2.5 text-sm rounded-xl border border-slate-200 focus:ring-2 focus:ring-navy">{{ old('notes') }}</textarea>
             </div>
 
             <div class="grid grid-cols-1 md:grid-cols-3 gap-4 items-center">

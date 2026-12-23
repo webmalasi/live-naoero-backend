@@ -5,6 +5,8 @@ namespace App\Services\Booking;
 use App\Exceptions\ApiException;
 use App\Services\Auth\CustomerStore;
 use App\Services\Flights\FlightConfigService;
+use App\Services\Flights\UnbookableFares;
+use App\Services\Guests\GuestCheckouts;
 use App\Services\Logging\ServerLog;
 use App\Services\Notifications\BookingNotices;
 use App\Services\Reference\ReferenceService;
@@ -38,6 +40,7 @@ class BookingService
         'app' => 'Booked with Naoero Airlines',
         'account' => 'Found on your Naoero Airlines account',
         'reference' => 'Added with your booking reference',
+        'guest' => 'Booked as a guest',
     ];
 
     /** Fake return addresses the app's payment WebView intercepts; never resolved. */
@@ -62,6 +65,11 @@ class BookingService
     private static function offerChanged(): ApiException
     {
         return new ApiException(409, 'offer_changed', 'This fare is no longer available at this price. Please search again.');
+    }
+
+    private static function fareUnavailable(): ApiException
+    {
+        return new ApiException(409, 'fare_unavailable', "The airline can't hold a seat in this fare on this flight right now. Please choose a different fare or flight.");
     }
 
     private static function draftExpired(): ApiException
@@ -402,7 +410,7 @@ class BookingService
             'synced_at' => $now,
             'updated_at' => $now,
             // Readable at a glance (pgAdmin, exports): who, where, when.
-            ...BookingSummary::readableColumns($summary, DB::table('customers')->where('id', $customer->id)->first(['first_name', 'last_name', 'zenith_login', 'email'])),
+            ...BookingSummary::readableColumns($summary, $this->readableOwner($customer)),
             // Who to text about the trip.
             ...self::contactPhone($b),
         ];
@@ -429,6 +437,33 @@ class BookingService
         }
 
         return self::withSource($summary, $link['source'] ?? $existing->source ?? 'app');
+    }
+
+    /** Who the booking's readable columns name: the account, or a guest by their contact email. */
+    private function readableOwner(object $customer): ?object
+    {
+        $owner = DB::table('customers')->where('id', $customer->id)->first(['first_name', 'last_name', 'zenith_login', 'email', 'status']);
+        if ($owner && GuestCheckouts::isGuest($owner)) {
+            $owner->email = app(GuestCheckouts::class)->email($customer->id) ?? 'Guest';
+        }
+
+        return $owner;
+    }
+
+    /**
+     * The surname Zenith verifies a guest booking with (no customer
+     * reference): the first passenger's, upper-case ASCII.
+     */
+    private static function guestSurname(array $booking): ?string
+    {
+        foreach (Js::list($booking['Passengers'] ?? null) as $p) {
+            $surname = strtoupper(Str::ascii(trim((string) ($p['NameElement']['Surname'] ?? ''))));
+            if ($surname !== '') {
+                return mb_substr($surname, 0, 60);
+            }
+        }
+
+        return null;
     }
 
     /**
@@ -467,13 +502,17 @@ class BookingService
         }
 
         $filled = BookingForm::apply($prepare, $form, $input);
+        $guest = GuestCheckouts::isGuest($customer);
         try {
             $request = [
                 'Offer' => ['Ref' => $draft->offer_ref, 'RefItinerary' => $draft->itinerary_ref],
                 'Passengers' => $filled['Passengers'],
                 'SpecialServices' => [...$filled['SpecialServices'], ...$extras['SpecialServices']],
-                'RefCustomer' => $customer->zenith_customer_ref,
             ];
+            // A guest has no airline account: the booking is not tied to one.
+            if (! $guest) {
+                $request['RefCustomer'] = $customer->zenith_customer_ref;
+            }
             if ($extras['EMDTicketFares']) {
                 $request['FareInfo'] = ['EMDTicketFares' => $extras['EMDTicketFares']];
             }
@@ -504,6 +543,15 @@ class BookingService
                         extra: $pending ? ['pendingPnr' => $pending] : [],
                     );
                 }
+                // The airline lists the fare but its inventory will not hold a
+                // seat in it ("The offer has changed"), however often it is
+                // retried: hide it from searches for a while and say so plainly.
+                if (UnbookableFares::isStockRefusal($e->body)) {
+                    $fares = UnbookableFares::keysFor($prepare, (string) $draft->itinerary_ref);
+                    UnbookableFares::remember($fares);
+                    $this->log->error('booking', 'airline would not hold a seat in this fare', ['fares' => $fares, 'code' => $e->zenithCode, 'message' => $e->getMessage()]);
+                    throw self::fareUnavailable();
+                }
                 if (preg_match('/offer|expired|availab|fare|price/i', "{$e->zenithCode} {$e->getMessage()}")) {
                     throw self::offerChanged();
                 }
@@ -513,24 +561,35 @@ class BookingService
 
         // Partner airlines must confirm before tickets can be issued (up to 1 min).
         $pnr = (string) $booking['PnrInformation']['PnrCode'];
+        // A guest booking is verified by a passenger's surname from now on.
+        $guestSurname = $guest ? self::guestSurname($booking) : null;
+        $verification = $guestSurname !== null ? ['PassengerName' => $guestSurname] : null;
         if (! empty($booking['PnrInformation']['PartnerInformation']['HasPartners'])) {
             $deadline = microtime(true) + 60;
             while (! empty($booking['PnrInformation']['MissingTravelerRecordLocator']) && microtime(true) < $deadline) {
                 sleep(10);
                 try {
-                    $booking = $this->loadZenithBooking($pnr, $customer);
+                    $booking = $this->loadZenithBooking($pnr, $customer, $verification);
                 } catch (Throwable) {
                     // keep the last answer
                 }
             }
         }
 
-        $summary = $this->saveBooking($customer, $booking);
+        if ($guest) {
+            try {
+                app(GuestCheckouts::class)->remember($customer, $input);
+            } catch (Throwable $e) {
+                $this->log->warn('booking', 'could not save the guest contact', ['error' => $e->getMessage()]);
+            }
+        }
+        $summary = $this->saveBooking($customer, $booking, $guest ? ['source' => 'guest', 'verify_surname' => $guestSurname] : []);
         DB::table('booking_drafts')->where('id', $draftId)->update(['used_at' => Js::dbTime()]);
         app(BookingNotices::class)->created($customer, $summary);
 
         // "Save this passenger": as soon as the airline has accepted the booking.
-        foreach (array_unique($input['saveTravellers'] ?? []) as $passengerRef) {
+        // Saved passengers belong to an account; a guest has none.
+        foreach ($guest ? [] : array_unique($input['saveTravellers'] ?? []) as $passengerRef) {
             $pf = null;
             foreach ($form['passengers'] as $p) {
                 if ($p['ref'] === $passengerRef) {
@@ -1151,6 +1210,7 @@ class BookingService
      */
     public static function servedForm(string $html): string
     {
+        $html = self::secureAirlineLinks($html);
         if (preg_match('~<base\s~i', $html)
             || ! preg_match('~<form[^>]+action="(https://[^/"]+)/~i', $html, $m)) {
             return $html;
@@ -1161,6 +1221,18 @@ class BookingService
         }
 
         return $base.$html;
+    }
+
+    /**
+     * The airline's pages sometimes link to themselves over plain http (the
+     * test simulator's "Payment approved" button does). Android refuses
+     * plain-http pages in the app, so the customer saw an error page and the
+     * airline never heard the answer. The airline's hosts all answer on
+     * https, so their links are upgraded.
+     */
+    public static function secureAirlineLinks(string $html): string
+    {
+        return (string) preg_replace('~http://((?:[a-z0-9-]+\.)*ttinteractive\.com)(?=[/:"\'\s?#]|$)~i', 'https://$1', $html);
     }
 
     /**
@@ -1195,7 +1267,7 @@ class BookingService
         }
         $this->log->info('booking', 'payment form opened', ['pnr' => $row->pnr, 'paymentId' => $paymentId]);
 
-        return ['status' => 200, 'html' => $row->form_html];
+        return ['status' => 200, 'html' => self::secureAirlineLinks($row->form_html)];
     }
 
     /** A small branded page for a form link that can't be used. */
@@ -1252,6 +1324,65 @@ class BookingService
         }
 
         return ['booking' => $booking, 'payment' => ['status' => $status]];
+    }
+
+    /**
+     * Payments whose answer never reached us: the app was closed, the
+     * connection dropped, or the page was left after paying. Each unpaid
+     * booking with such a payment in the last hours is reloaded from Zenith;
+     * a booking now ticketed is saved (which sends the customer the
+     * "confirmed" notice) and its payment marked confirmed.
+     *
+     * @return array{checked: int, confirmed: int}
+     */
+    public function reconcilePayments(int $hours = 3, int $limit = 25): array
+    {
+        try {
+            $environment = (string) ($this->flights->saleConfiguration()['EnvironmentCode'] ?? '');
+        } catch (Throwable) {
+            return ['checked' => 0, 'confirmed' => 0];
+        }
+        $rows = DB::table('booking_payments as p')
+            ->join('bookings as b', 'b.id', '=', 'p.booking_id')
+            ->join('customers as c', 'c.id', '=', 'b.customer_id')
+            ->whereIn('p.status', ['started', 'accepted', 'closed', 'cancelled'])
+            ->where('p.created_at', '>', Js::dbTime(now()->subHours($hours)))
+            ->where('b.status', 'pending_payment')
+            ->where('b.zenith_environment', $environment)
+            ->whereColumn('c.zenith_environment', 'b.zenith_environment')
+            ->orderByDesc('p.created_at')
+            ->get(['p.booking_id', 'b.pnr', 'c.id as customer_id']);
+
+        $checked = 0;
+        $confirmed = 0;
+        foreach ($rows->unique('booking_id')->take($limit) as $row) {
+            $customer = $this->customers->find($row->customer_id);
+            if ($customer === null) {
+                continue;
+            }
+            $checked++;
+            try {
+                $summary = $this->saveBooking($customer, $this->loadZenithBooking($row->pnr, $customer));
+            } catch (Throwable $e) {
+                $this->log->warn('booking', 'payment reconcile failed', ['pnr' => $row->pnr, 'message' => mb_substr($e->getMessage(), 0, 200)]);
+
+                continue;
+            }
+            if ($summary['status'] !== 'ticketed') {
+                continue;
+            }
+            $confirmed++;
+            // The latest payment is the one that went through; older ones stay as they ended.
+            $paid = DB::table('booking_payments')->where('booking_id', $row->booking_id)
+                ->whereIn('status', ['started', 'accepted', 'closed', 'cancelled'])
+                ->orderByDesc('created_at')->value('id');
+            if ($paid !== null) {
+                $this->setPayment($paid, 'confirmed', 'confirmed later with the airline');
+            }
+            $this->log->info('booking', 'payment confirmed later', ['pnr' => $row->pnr, 'paymentId' => $paid]);
+        }
+
+        return ['checked' => $checked, 'confirmed' => $confirmed];
     }
 
     public function resendConfirmation(object $customer, string $pnr): void

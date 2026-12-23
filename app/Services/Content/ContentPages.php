@@ -70,6 +70,7 @@ class ContentPages
         'enhance-journey' => ['label' => 'Enhance Your Journey cards', 'endpoint' => '/api/enhance-journey', 'collection' => 'journey'],
         'fleet' => ['label' => 'Our Fleet', 'endpoint' => '/api/fleet', 'collection' => 'fleet'],
         'agency-contacts' => ['label' => 'Travel agency contacts', 'endpoint' => '/api/agency-contacts', 'collection' => 'agencies'],
+        'services' => ['label' => 'Service cards', 'endpoint' => '/api/services', 'collection' => 'services'],
     ];
 
     /**
@@ -255,6 +256,8 @@ class ContentPages
             'description' => $banner->banner_description,
             'badge_text' => $banner->banner_badge_text,
             'image' => $banner->banner_image_url,
+            'image_tablet' => $banner->banner_image_tablet_url,
+            'image_mobile' => $banner->banner_image_mobile_url,
             'button_text' => $banner->banner_button_text,
             'button_link' => $banner->banner_button_link,
         ];
@@ -322,7 +325,13 @@ class ContentPages
             return null;
         }
         $out = [];
-        foreach (preg_split("/\n\s*\n/", $text) as $block) {
+        // Every blank line past the first (which only starts a new paragraph) is kept as an empty line.
+        foreach (preg_split('/(\n(?:[ \t]*\n)+)/', $text, -1, PREG_SPLIT_DELIM_CAPTURE) as $i => $block) {
+            if ($i % 2 === 1) {
+                $out[] = str_repeat('<p><br></p>', substr_count($block, "\n") - 2);
+
+                continue;
+            }
             $lines = array_values(array_filter(array_map('rtrim', explode("\n", $block)), fn ($l) => trim($l) !== ''));
             $paragraph = [];
             $list = null;
@@ -339,7 +348,7 @@ class ContentPages
                 }
             };
             foreach ($lines as $line) {
-                if (preg_match('/^\s*(?:[-*•]|(\d+)[.)])\s+(.*)$/u', $line, $m)) {
+                if (preg_match('/^\s*(?:[-*](?=\s)|[•◦▪▫●○■‣]|(\d+)[.)](?=\s))\s*(.*)$/u', $line, $m)) {
                     $flushParagraph();
                     $tag = $m[1] !== '' ? 'ol' : 'ul';
                     if ($list && $list['tag'] !== $tag) {
@@ -356,7 +365,7 @@ class ContentPages
             $flushList();
         }
 
-        return implode("\n", $out);
+        return implode("\n", array_filter($out, fn (string $part): bool => $part !== ''));
     }
 
     private function inline(string $text): string

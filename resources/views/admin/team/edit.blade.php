@@ -156,7 +156,7 @@
             </div>
 
             <div>
-                <textarea name="bio" 
+                <textarea data-no-editor="true" name="bio" 
                           rows="6" 
                           class="wysiwyg-editor w-full px-3.5 py-2.5 text-sm rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-accent/40 focus:border-accent font-sans">{{ old('bio', $teamMember->bio) }}</textarea>
             </div>
@@ -174,7 +174,7 @@
 
             @if($teamMember->photo)
                 <div class="flex items-center gap-4 p-4 rounded-xl bg-slate-50 border border-slate-200">
-                    <img src="{{ $teamMember->photo_url_display }}" alt="{{ $teamMember->name }}" class="w-20 h-24 rounded-xl object-cover border border-slate-300 shadow-sm shrink-0">
+                    <img src="{{ $teamMember->photo_url }}" onerror="this.style.visibility='hidden'" alt="{{ $teamMember->name }}" class="w-20 h-24 rounded-xl object-cover border border-slate-300 shadow-sm shrink-0">
                     <div class="overflow-hidden">
                         <span class="inline-block px-2 py-0.5 rounded text-[10px] font-bold bg-navy-100 text-navy uppercase tracking-wider mb-1">Current Portrait</span>
                         <p class="text-xs font-semibold text-slate-700 truncate">{{ $teamMember->photo }}</p>

@@ -4,7 +4,9 @@ namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
 use App\Models\AirlineService;
+use App\Models\ContentPage;
 use App\Models\PageBanner;
+use App\Services\Content\ContentPages;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
@@ -49,27 +51,7 @@ class AirlineServiceApiController extends Controller
         // Banner data for /services page
         $banner = PageBanner::findByPage('services');
 
-        // Quick Links for services page navigation
-        $quickLinks = [
-            [
-                'title' => 'Before you fly',
-                'description' => 'Read more about our Before you fly travel checklist here!',
-                'image' => url('/assets/team/quickLink1.png'),
-                'link' => '/travel-info/before-you-fly',
-            ],
-            [
-                'title' => 'Schedule',
-                'description' => 'View official Pacific island flight schedules and timetables!',
-                'image' => url('/assets/team/quickLink2.png'),
-                'link' => '/travel-info/flight-schedule',
-            ],
-            [
-                'title' => 'Cargo',
-                'description' => 'Our dedicated air freight team is here for you!',
-                'image' => url('/assets/team/quickLink3.png'),
-                'link' => '/freight',
-            ],
-        ];
+        $quickLinks = $this->quickLinks();
 
         return response()->json([
             'success' => true,
@@ -85,6 +67,33 @@ class AirlineServiceApiController extends Controller
             'data' => $services,
             'quick_links' => $quickLinks,
         ]);
+    }
+
+    /**
+     * The "Quick Links" cards under the services, edited on the Services page under
+     * Website & App Pages. Until that page exists, the cards the page always had.
+     *
+     * @return list<array{title: string, description: string, image: ?string, link: ?string, link_label: string}>
+     */
+    private function quickLinks(): array
+    {
+        $page = ContentPage::query()->published()->where('slug', 'services')->first();
+        if (! $page) {
+            return [
+                ['title' => 'Before you fly', 'description' => 'Read more about our Before you fly travel checklist here!', 'image' => url('/assets/team/quickLink1.png'), 'link' => '/travel-info/before-you-fly', 'link_label' => 'Know More'],
+                ['title' => 'Schedule', 'description' => 'View official Pacific island flight schedules and timetables!', 'image' => url('/assets/team/quickLink2.png'), 'link' => '/travel-info/flight-schedule', 'link_label' => 'Know More'],
+                ['title' => 'Cargo', 'description' => 'Our dedicated air freight team is here for you!', 'image' => url('/assets/team/quickLink3.png'), 'link' => '/freight', 'link_label' => 'Know More'],
+            ];
+        }
+        $section = collect(app(ContentPages::class)->payload($page)['sections'])->firstWhere('key', 'quick-links');
+
+        return collect($section['items'] ?? [])->map(fn (array $item) => [
+            'title' => $item['title'] ?? '',
+            'description' => $item['text'] ?? '',
+            'image' => $item['image'] ?? null,
+            'link' => $item['link_url'] ?? null,
+            'link_label' => $item['link_label'] ?? 'Know More',
+        ])->values()->all();
     }
 
     /**

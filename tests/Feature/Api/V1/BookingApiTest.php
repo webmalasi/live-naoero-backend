@@ -3,6 +3,7 @@
 namespace Tests\Feature\Api\V1;
 
 use App\Services\Booking\BookingService;
+use App\Services\Flights\UnbookableFares;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
@@ -134,6 +135,27 @@ class BookingApiTest extends AppApiTestCase
         $this->api('POST', 'bookings/003PUX/confirmation', [], $this->token)->assertOk()->assertJsonPath('ok', true);
     }
 
+    public function test_a_payment_whose_answer_never_arrived_is_confirmed_later(): void
+    {
+        $draft = $this->prepare()['draftId'];
+        $this->api('POST', 'bookings', ['draftId' => $draft, 'passengers' => $this->passengers()], $this->token)->assertCreated();
+        $payment = $this->api('POST', 'bookings/003PUX/payments', [], $this->token)->assertCreated()->json('paymentId');
+        $this->artisan('naoero:booking-payments-reconcile')->expectsOutputToContain('Checked 1 unpaid bookings, 0 confirmed.')->assertSuccessful();
+        $this->assertDatabaseHas('booking_payments', ['id' => $payment, 'status' => 'started']);
+
+        // The customer paid, but the app never reported back.
+        $paid = FakeZenith::fixture('CreateBooking')['Booking'];
+        $paid['TicketInfo']['ETTickets'] = [['DocumentNumber' => '9512100000001', 'RefPassenger' => '237560']];
+        $paid['MiscInfo']['ContainsIssuableTickets'] = false;
+        $this->zenith->booking = $paid;
+        $this->artisan('naoero:booking-payments-reconcile')->expectsOutputToContain('1 confirmed')->assertSuccessful();
+
+        $this->assertDatabaseHas('booking_payments', ['id' => $payment, 'status' => 'confirmed']);
+        $this->assertDatabaseHas('bookings', ['pnr' => '003PUX', 'status' => 'ticketed']);
+        // Nothing left to check.
+        $this->artisan('naoero:booking-payments-reconcile')->expectsOutputToContain('Checked 0 unpaid bookings')->assertSuccessful();
+    }
+
     public function test_the_ways_to_pay_come_from_the_airline(): void
     {
         $this->zenith->extraForms = [
@@ -181,6 +203,20 @@ class BookingApiTest extends AppApiTestCase
         // Applied once only; nothing to do without HTML.
         $this->assertSame($out, BookingService::mobileFriendly($out));
         $this->assertNull(BookingService::mobileFriendly(null));
+    }
+
+    public function test_the_airline_pages_plain_http_links_are_upgraded_to_https(): void
+    {
+        $form = '<html><head></head><body>'
+            ."<input type=\"button\" onclick=\"window.top.location.href='http://release.ttinteractive.com/TTIDotNet/TtiTestResponse.ashx?paramPlus=a%2B'\">"
+            .'<a href="http://tstws2.ttinteractive.com/x">x</a><a href="http://example.com/y">y</a><a href="http://ttinteractive.com.evil.example/z">z</a></body></html>';
+        $out = BookingService::servedForm($form);
+
+        $this->assertStringContainsString("window.top.location.href='https://release.ttinteractive.com/TTIDotNet/TtiTestResponse.ashx?paramPlus=a%2B'", $out);
+        $this->assertStringContainsString('href="https://tstws2.ttinteractive.com/x"', $out);
+        // Other sites, and look-alike hosts, are left alone.
+        $this->assertStringContainsString('href="http://example.com/y"', $out);
+        $this->assertStringContainsString('href="http://ttinteractive.com.evil.example/z"', $out);
     }
 
     public function test_the_airline_card_form_is_served_from_our_own_address(): void
@@ -248,6 +284,28 @@ class BookingApiTest extends AppApiTestCase
         $this->zenith->failures['CreateBooking'] = FakeZenith::error('', 'Passenger already registered on this flight');
         $this->api('POST', 'bookings', ['draftId' => $this->prepare()['draftId'], 'passengers' => $this->passengers()], $this->token)
             ->assertStatus(409)->assertJsonPath('error.code', 'passenger_already_booked');
+    }
+
+    public function test_a_fare_the_airline_will_not_hold_is_named_and_hidden_from_searches(): void
+    {
+        // Zenith's inventory refuses the seat with a misleading "offer has changed".
+        $this->zenith->failures['CreateBooking'] = ['ResponseInfo' => ['Error' => [
+            'Code' => 'Unknown',
+            'Message' => 'The offer has changed . Please start the booking again.',
+            'FullText' => "The offer has changed .\r\n at TTI.Transport.TicketManagement.Impl.BLL.StockService.BlockOrFreeStockWithSegmentBooking(dsSegmentBooking dsSegmentBooking, Int32 idSociete)",
+        ]]];
+        $this->api('POST', 'bookings', ['draftId' => $this->prepare()['draftId'], 'passengers' => $this->passengers()], $this->token)
+            ->assertStatus(409)->assertJsonPath('error.code', 'fare_unavailable');
+
+        $hidden = array_keys(UnbookableFares::current());
+        $this->assertNotEmpty($hidden);
+        $this->assertSame(UnbookableFares::keysFor(FakeZenith::fixture('PrepareFlights'), 'IT_0'), $hidden);
+        $this->assertDatabaseHas('server_logs', ['level' => 'error', 'message' => 'airline would not hold a seat in this fare']);
+
+        // A genuinely changed offer is still "search again".
+        $this->zenith->failures['CreateBooking'] = FakeZenith::error('Unknown', 'The offer has changed . Please start the booking again.');
+        $this->api('POST', 'bookings', ['draftId' => $this->prepare()['draftId'], 'passengers' => $this->passengers()], $this->token)
+            ->assertStatus(409)->assertJsonPath('error.code', 'offer_changed');
     }
 
     public function test_a_duplicate_names_the_unpaid_booking_only_on_the_same_flight(): void

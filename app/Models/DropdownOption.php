@@ -334,6 +334,7 @@ class DropdownOption extends Model
                     ['name' => 'Weather / Operational Warning', 'value' => 'warning', 'badge_color' => 'amber', 'icon' => '⚠️', 'sort_order' => 2],
                     ['name' => 'Urgent Flight Emergency / Alert', 'value' => 'alert', 'badge_color' => 'rose', 'icon' => '🚨', 'sort_order' => 3],
                     ['name' => 'Service Resumed / Success', 'value' => 'success', 'badge_color' => 'emerald', 'icon' => '✅', 'sort_order' => 4],
+                    ['name' => 'Festive / Celebration', 'value' => 'festive', 'badge_color' => 'purple', 'icon' => '🎉', 'sort_order' => 5],
                 ]
             ],
             'currencies' => [

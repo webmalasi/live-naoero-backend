@@ -65,6 +65,9 @@ class PostController extends Controller
             'author' => ['nullable', 'string', 'max:100'],
             'image_file' => ['nullable', 'image', 'max:5120'],
             'image_url' => ['nullable', 'string', 'max:1000'],
+            'attachment_file' => ['nullable', 'file', 'mimes:pdf', 'max:20480'],
+            'attachment_label' => ['nullable', 'string', 'max:100'],
+            'remove_attachment' => ['nullable', 'boolean'],
             'published_at' => ['nullable', 'date'],
             'is_featured' => ['nullable', 'boolean'],
             'is_published' => ['nullable', 'boolean'],
@@ -81,6 +84,11 @@ class PostController extends Controller
             $data['image'] = $request->file('image_file')->store('posts', 'public');
         } elseif (! empty($validated['image_url'])) {
             $data['image'] = $validated['image_url'];
+        }
+
+        unset($data['attachment_file'], $data['remove_attachment']);
+        if ($request->hasFile('attachment_file')) {
+            $data['attachment'] = $request->file('attachment_file')->store('posts/files', 'public');
         }
 
         $post = Post::create($data);
@@ -111,6 +119,9 @@ class PostController extends Controller
             'author' => ['nullable', 'string', 'max:100'],
             'image_file' => ['nullable', 'image', 'max:5120'],
             'image_url' => ['nullable', 'string', 'max:1000'],
+            'attachment_file' => ['nullable', 'file', 'mimes:pdf', 'max:20480'],
+            'attachment_label' => ['nullable', 'string', 'max:100'],
+            'remove_attachment' => ['nullable', 'boolean'],
             'published_at' => ['nullable', 'date'],
             'is_featured' => ['nullable', 'boolean'],
             'is_published' => ['nullable', 'boolean'],
@@ -131,6 +142,14 @@ class PostController extends Controller
             $data['image'] = $validated['image_url'];
         }
 
+        unset($data['attachment_file'], $data['remove_attachment']);
+        if ($request->hasFile('attachment_file') || $request->boolean('remove_attachment')) {
+            $this->deleteStoredFile($post->attachment);
+            $data['attachment'] = $request->hasFile('attachment_file')
+                ? $request->file('attachment_file')->store('posts/files', 'public')
+                : null;
+        }
+
         $post->update($data);
 
         ActivityLog::log('updated', 'posts', "Updated {$post->type} article '{$post->title}'");
@@ -145,10 +164,19 @@ class PostController extends Controller
         if ($post->image && ! Str::startsWith($post->image, ['http://', 'https://'])) {
             Storage::disk('public')->delete($post->image);
         }
+        $this->deleteStoredFile($post->attachment);
         $post->delete();
 
         ActivityLog::log('deleted', 'posts', "Deleted {$type} article '{$title}'");
 
         return redirect()->route('admin.posts.index')->with('success', ucfirst($type) . " article '{$title}' deleted successfully.");
+    }
+
+    /** Removes a file of ours from the public disk (an outside address is left alone). */
+    private function deleteStoredFile(?string $path): void
+    {
+        if ($path && ! Str::startsWith($path, ['http://', 'https://', '//'])) {
+            Storage::disk('public')->delete($path);
+        }
     }
 }

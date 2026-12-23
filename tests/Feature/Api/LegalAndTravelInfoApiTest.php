@@ -6,6 +6,7 @@ use App\Models\AgencyResource;
 use App\Models\CheckInTime;
 use App\Models\DangerousGoodsItem;
 use App\Models\LegalDocument;
+use App\Models\PageBanner;
 use App\Models\TravelInfoCard;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
@@ -257,6 +258,29 @@ class LegalAndTravelInfoApiTest extends TestCase
             ->assertJson([
                 'success' => true,
             ]);
+    }
+
+    public function test_the_travel_info_banner_sets_the_title_and_line_at_the_top(): void
+    {
+        $this->getJson('/api/travel-info')
+            ->assertOk()
+            ->assertJsonPath('heading', 'Travel Information')
+            ->assertJsonPath('banner', null);
+
+        PageBanner::create([
+            'page_key' => 'travel-info',
+            'page_name' => 'Travel Information',
+            'page_route' => '/travel-info',
+            'banner_image' => '/storage/banners/travel.jpg',
+            'banner_heading' => 'Travel Info',
+            'banner_description' => 'Everything for your journey.',
+        ]);
+
+        $this->getJson('/api/travel-info')
+            ->assertOk()
+            ->assertJsonPath('heading', 'Travel Info')
+            ->assertJsonPath('subheading', 'Everything for your journey.')
+            ->assertJsonPath('banner.image', url('/storage/banners/travel.jpg'));
     }
 
     public function test_can_fetch_check_in_times(): void

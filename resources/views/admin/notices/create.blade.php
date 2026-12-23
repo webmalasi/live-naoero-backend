@@ -7,7 +7,7 @@
     title: '{{ old('title', 'Flight Update and Advisory') }}',
     badgeText: '{{ old('badge_text', 'Update and News') }}',
     message: '{{ old('message', 'Flight 201 to Nauru has been rescheduled due to adverse weather conditions.') }}',
-    link: '{{ old('link', '/destinations') }}',
+    link: @js(old('link', '')),
     type: '{{ old('type', 'warning') }}',
     isActive: {{ old('is_active', 1) ? 'true' : 'false' }},
     durationPreset: '24',
@@ -195,7 +195,7 @@
                     <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">
                         Ticker Message Text <span class="text-rose-500">*</span>
                     </label>
-                    <textarea name="message" 
+                    <textarea data-no-editor="true" name="message" 
                               rows="3" 
                               x-model="message"
                               placeholder="e.g. Flight 201 to Nauru has been rescheduled due to adverse weather conditions." 
@@ -241,6 +241,8 @@
                         @endforelse
                     </div>
                 </div>
+
+                @include('admin.notices._pages')
 
                 <!-- Action Link URL -->
                 <div>

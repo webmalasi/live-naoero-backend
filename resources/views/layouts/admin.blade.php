@@ -6,7 +6,7 @@
     <meta name="csrf-token" content="{{ csrf_token() }}">
 
     <title>@yield('title', 'Admin Portal') - Naoero Airlines</title>
-    <link rel="icon" type="image/png" href="{{ asset('assets/logo.png') }}">
+    @include('partials.favicon')
 
     <!-- Google Fonts: Manrope -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -147,6 +147,11 @@
         .ql-snow .ql-picker-label.ql-active .ql-stroke {
             stroke: #012169 !important;
         }
+        /* Quill sets height: 100%, which in a grid cell takes the whole cell
+           (label and toolbar too) and spills over what follows: grow with the text instead. */
+        .quill-wrapper.ql-container {
+            height: auto !important;
+        }
         .ql-container.ql-snow {
             border-bottom-left-radius: 0.75rem;
             border-bottom-right-radius: 0.75rem;
@@ -183,20 +188,21 @@
     </style>
     @stack('styles')
 @if(request()->boolean('embed'))
-    <style>aside, header.sticky, [data-embed-hide] { display: none !important; } body { background: #fff; }</style>
+    {{-- Inside the page editor the screen is as tall as its content, so the editor can fit its frame to it. --}}
+    <style>aside, header.sticky, [data-embed-hide] { display: none !important; } body { background: #fff; } html, body { height: auto !important; } .min-h-full { min-height: 0 !important; }</style>
 @endif
 </head>
 <body class="h-full antialiased overflow-x-hidden" x-data="{
     sidebarOpen: false,
     profileDropdown: false,
     openMenus: {
-        pages: {{ request()->routeIs(...array_merge(app(\App\Services\Content\PageUsage::class)->routePatterns(), ['admin.banners.*', 'admin.notices.*'])) ? 'true' : 'false' }},
+        pages: {{ request()->routeIs(...array_merge(array_diff(app(\App\Services\Content\PageUsage::class)->routePatterns(), ['admin.schedules.*']), ['admin.banners.*', 'admin.notices.*', 'admin.announcements.*'])) ? 'true' : 'false' }},
         news: {{ request()->routeIs('admin.posts.*') ? 'true' : 'false' }},
-        flights: {{ (request()->routeIs('admin.flight-bookings.*') || request()->routeIs('admin.refund-requests.*') || request()->routeIs('admin.locations.*')) ? 'true' : 'false' }},
+        flights: {{ (request()->routeIs('admin.flight-bookings.*') || request()->routeIs('admin.refund-requests.*') || request()->routeIs('admin.schedules.*') || request()->routeIs('admin.locations.*')) ? 'true' : 'false' }},
         shop: {{ (request()->routeIs('admin.shop.*') || request()->routeIs('admin.sales.*') || request()->routeIs('admin.inventory.*')) ? 'true' : 'false' }},
         commercial: {{ (request()->routeIs('admin.inquiries.*') || request()->routeIs('admin.newsletter.*')) ? 'true' : 'false' }},
         careers: {{ (request()->routeIs('admin.careers.*') || request()->routeIs('admin.job-applications.*')) ? 'true' : 'false' }},
-        access: {{ (request()->routeIs('admin.customers.*') || request()->routeIs('admin.users.*') || request()->routeIs('admin.roles.*') || request()->routeIs('admin.permissions.*')) ? 'true' : 'false' }},
+        access: {{ (request()->routeIs('admin.customers.*') || request()->routeIs('admin.guest-visits.*') || request()->routeIs('admin.users.*') || request()->routeIs('admin.roles.*') || request()->routeIs('admin.permissions.*')) ? 'true' : 'false' }},
         system: {{ (request()->routeIs('admin.system-logs.*') || request()->routeIs('admin.zenith-events.*') || request()->routeIs('admin.push.*') || request()->routeIs('admin.settings.*') || request()->routeIs('admin.notices.*') || request()->routeIs('admin.activity-logs.*') || request()->routeIs('admin.system.*') || request()->routeIs('admin.profile.*')) ? 'true' : 'false' }}
     },
     toggleMenu(name) {
@@ -262,9 +268,10 @@
                         $canOpen = fn (string $route) => \App\Services\Auth\AdminAccess::allows(auth()->user(), $route);
                         $navGroups = [
                             ['key' => 'pages', 'label' => 'Website & App Pages', 'icon' => 'M19 20H5a2 2 0 01-2-2V6a2 2 0 012-2h10a2 2 0 012 2v1m2 13a2 2 0 01-2-2V7m2 13a2 2 0 002-2V9a2 2 0 00-2-2h-2m-4-3H9M7 16h6M7 8h6v4H7V8z', 'items' => array_values(array_filter([
-                                $canOpen('admin.content-pages.index') ? $navLink('All Pages & Lists', route('admin.content-pages.index'), app(\App\Services\Content\PageUsage::class)->routePatterns(), \App\Models\ContentPage::count() + count(\App\Services\Content\PageUsage::LIST_PAGES)) : null,
+                                $canOpen('admin.content-pages.index') ? $navLink('All Pages & Lists', route('admin.content-pages.index'), array_diff(app(\App\Services\Content\PageUsage::class)->routePatterns(), ['admin.schedules.*']), \App\Models\ContentPage::count() + count(\App\Services\Content\PageUsage::LIST_PAGES)) : null,
                                 $canOpen('admin.banners.index') ? $navLink('Banners & Hero Images', route('admin.banners.index'), ['admin.banners.*'], \App\Models\PageBanner::count()) : null,
-                                $canOpen('admin.notices.index') ? $navLink('Notice Bar & Alerts', route('admin.notices.index'), ['admin.notices.*'], \App\Models\Notice::count()) : null,
+                                $canOpen('admin.notices.index') ? $navLink('Tickers & Notices', route('admin.notices.index'), ['admin.notices.*'], \App\Models\Notice::count()) : null,
+                                $canOpen('admin.announcements.index') ? $navLink('Customer Notifications', route('admin.announcements.index'), ['admin.announcements.*'], \Illuminate\Support\Facades\Schema::hasTable('customer_announcements') ? \Illuminate\Support\Facades\DB::table('customer_announcements')->count() : 0) : null,
                             ]))],
                             ['key' => 'news', 'label' => 'News & Blog', 'icon' => 'M19 20H5a2 2 0 01-2-2V6a2 2 0 012-2h10a2 2 0 012 2v1m2 13a2 2 0 01-2-2V7m2 13a2 2 0 002-2V9', 'items' => array_values(array_filter([
                                 $canOpen('admin.posts.index') ? $navLink('News & Blog Posts', route('admin.posts.index'), ['admin.posts.*'], \App\Models\Post::count()) : null,
@@ -272,6 +279,7 @@
                             ['key' => 'flights', 'label' => 'Flight Network', 'icon' => 'M3.055 11H5a2 2 0 012 2v1a2 2 0 002 2 2 2 0 012 2v2.945M8 3.935V5.5A2.5 2.5 0 0010.5 8h.5a2 2 0 012 2 2 2 0 104 0 2 2 0 012-2h1.064M15 20.488V18a2 2 0 012-2h3.064M21 12a9 9 0 11-18 0 9 9 0 0118 0z', 'items' => array_values(array_filter([
                                 $canOpen('admin.flight-bookings.index') ? $navLink('Flight Sales & Bookings', route('admin.flight-bookings.index'), ['admin.flight-bookings.*'], \Illuminate\Support\Facades\Schema::hasTable('bookings') ? \Illuminate\Support\Facades\DB::table('bookings')->count() : 0) : null,
                                 $canOpen('admin.refund-requests.index') ? $navLink('Refund Requests', route('admin.refund-requests.index'), ['admin.refund-requests.*'], \Illuminate\Support\Facades\Schema::hasTable('refund_requests') ? \Illuminate\Support\Facades\DB::table('refund_requests')->whereIn('status', ['submitted', 'in_review'])->count() : 0) + ['warn' => true] : null,
+                                $canOpen('admin.schedules.current') ? $navLink('Flight Schedule & PDF', route('admin.schedules.current'), ['admin.schedules.*']) : null,
                                 $canOpen('admin.locations.index') ? $navLink('Locations Master', route('admin.locations.index'), ['admin.locations.*'], \App\Models\Country::count()) : null,
                             ]))],
                         ];
@@ -545,9 +553,9 @@
                     @endcanroute
 
                     <!-- 6. Menu: Access Control & RBAC (Accordion) -->
-                    @if ($canOpen('admin.customers.index') || $canOpen('admin.users.index') || $canOpen('admin.roles.index') || $canOpen('admin.permissions.index'))
+                    @if ($canOpen('admin.customers.index') || $canOpen('admin.guest-visits.index') || $canOpen('admin.users.index') || $canOpen('admin.roles.index') || $canOpen('admin.permissions.index'))
                     @php
-                        $isAccessActive = request()->routeIs('admin.customers.*') || request()->routeIs('admin.users.*') || request()->routeIs('admin.roles.*') || request()->routeIs('admin.permissions.*');
+                        $isAccessActive = request()->routeIs('admin.customers.*') || request()->routeIs('admin.guest-visits.*') || request()->routeIs('admin.users.*') || request()->routeIs('admin.roles.*') || request()->routeIs('admin.permissions.*');
                     @endphp
                     <div class="space-y-1">
                         <button type="button" 
@@ -577,6 +585,14 @@
                                     <span>Users Directory</span>
                                 </span>
                                 <span class="px-1.5 py-0.2 rounded-full text-[11px] {{ request()->routeIs('admin.customers.*') ? 'bg-navy/20 text-navy font-bold' : 'bg-white/10 text-white/80' }}">{{ \Illuminate\Support\Facades\Schema::hasTable('customers') ? \Illuminate\Support\Facades\DB::table('customers')->count() : 0 }}</span>
+                            </a>
+                            @endcanroute
+                            @canroute('admin.guest-visits.index')
+                            <!-- Guest Visits: hits on the website's /return-main -->
+                            <a href="{{ route('admin.guest-visits.index') }}"
+                               class="flex items-center gap-2 px-3 py-1.5 rounded-lg text-xs font-semibold transition-all {{ request()->routeIs('admin.guest-visits.*') ? 'bg-accent text-navy font-bold shadow-sm' : 'text-white/75 hover:bg-white/10 hover:text-white' }}">
+                                <span class="w-1.5 h-1.5 rounded-full {{ request()->routeIs('admin.guest-visits.*') ? 'bg-navy' : 'bg-accent' }}"></span>
+                                <span>Guest Visit Logs</span>
                             </a>
                             @endcanroute
                             @canroute('admin.users.index')
@@ -792,7 +808,7 @@
                                      class="w-10 h-10 rounded-xl object-cover border-2 border-navy shadow-sm">
                                 <div class="hidden sm:block text-left">
                                     <div class="text-sm font-bold text-navy leading-tight">{{ auth()->user()->name }}</div>
-                                    <div class="text-[11px] font-semibold text-accent-hover">{{ auth()->user()->primary_role }}</div>
+                                    <div class="text-[11px] font-semibold text-accent-hover max-w-[180px] truncate" title="{{ auth()->user()->primary_role }}">{{ filled(auth()->user()->job_title) ? auth()->user()->job_title : auth()->user()->primary_role }}</div>
                                 </div>
                                 <svg class="w-4 h-4 text-gray-500 hidden sm:block" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/>
@@ -813,6 +829,7 @@
                                 <div class="px-4 py-2 border-b border-gray-100">
                                     <p class="text-xs font-semibold text-gray-400">Signed in as</p>
                                     <p class="text-sm font-bold text-navy truncate">{{ auth()->user()->email }}</p>
+                                    <span class="inline-block mt-1.5 px-2 py-0.5 rounded-full bg-accent/20 text-navy text-[10px] font-black uppercase tracking-wider">{{ auth()->user()->primary_role }}</span>
                                 </div>
 
                                 @canroute('admin.profile.edit')

@@ -327,7 +327,21 @@
 
                         <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
                             @foreach($items as $setting)
-                                @if(!in_array($setting->key, ['site_logo', 'top_header_text', 'top_header_menu']))
+                                @if($setting->type === 'boolean' && !in_array($setting->key, ['site_logo', 'top_header_text', 'top_header_menu']))
+                                    {{-- On/off settings: the hidden 0 is sent when the switch is off. --}}
+                                    <div class="flex items-center justify-between gap-4 rounded-xl border border-slate-200 px-4 py-3">
+                                        <div>
+                                            <div class="text-xs font-bold text-slate-700 uppercase tracking-wider">{{ $setting->label ?: ucwords(str_replace(['site_', '_'], ['', ' '], $setting->key)) }}</div>
+                                            <div class="text-[10px] text-slate-400 font-mono">({{ $setting->key }})</div>
+                                        </div>
+                                        <label class="relative inline-flex items-center cursor-pointer shrink-0">
+                                            <input type="hidden" name="{{ $setting->key }}" value="0">
+                                            <input type="checkbox" name="{{ $setting->key }}" value="1" class="sr-only peer" {{ in_array(old($setting->key, $setting->value), ['1', 'true'], true) ? 'checked' : '' }}>
+                                            <div class="w-11 h-6 bg-slate-200 rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-emerald-500"></div>
+                                            <span class="ml-3 text-xs font-bold text-slate-700">On</span>
+                                        </label>
+                                    </div>
+                                @elseif(!in_array($setting->key, ['site_logo', 'top_header_text', 'top_header_menu']))
                                     <div>
                                         <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">
                                             {{ ucwords(str_replace(['site_', '_'], ['', ' '], $setting->key)) }}

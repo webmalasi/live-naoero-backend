@@ -6,12 +6,16 @@ use App\Http\Controllers\Controller;
 use App\Models\ActivityLog;
 use App\Models\ContentPage;
 use App\Models\ContentPageRevision;
+use App\Models\Destination;
+use App\Models\LegalDocument;
+use App\Models\PageBanner;
 use App\Services\Content\ContentPages;
 use App\Services\Content\FeedEntries;
 use App\Services\Content\PageUsage;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 use Illuminate\View\View;
@@ -38,12 +42,17 @@ class ContentPageController extends Controller
 
         return view('admin.content_pages.index', ['groups' => $pages, 'search' => $search, 'bySlug' => $all->keyBy('slug'), 'menu' => PageUsage::MENU,
             'otherPages' => $all->reject(fn ($p) => in_array($p->slug, $inMenu, true)),
-            'otherLists' => array_diff_key(PageUsage::LIST_PAGES, array_flip($listsInMenu)), 'lists' => app(\App\Services\Content\PageUsage::class)->listsByPage(), 'listPages' => PageUsage::LIST_PAGES]);
+            'otherLists' => array_diff_key(PageUsage::LIST_PAGES, array_flip($listsInMenu)), 'lists' => app(\App\Services\Content\PageUsage::class)->listsByPage(), 'listPages' => PageUsage::LIST_PAGES,
+            'destinations' => Destination::query()->orderBy('sort_order')->orderBy('name')->get()]);
     }
 
     /** A website page that is only a list: its entries are managed here, like any other page. */
-    public function listPage(string $key): View
+    public function listPage(string $key): View|RedirectResponse
     {
+        // A list page that has since become an editable page (Services) opens there.
+        if (! isset(PageUsage::LIST_PAGES[$key]) && ($editable = ContentPage::query()->where('slug', $key)->first())) {
+            return redirect()->route('admin.content-pages.edit', $editable);
+        }
         $page = PageUsage::LIST_PAGES[$key] ?? abort(404);
         $all = app(FeedEntries::class)->all();
 
@@ -99,8 +108,11 @@ class ContentPageController extends Controller
             'groups' => ContentPage::GROUPS,
             'imageBase' => asset('storage'),
             'banner' => $this->pages->payload($contentPage)['banner'] ?? null,
+            // The page's top banner under Page Banners, switched on or off, for the "Edit banner" link.
+            'bannerModel' => PageBanner::where('page_key', $contentPage->banner_key ?: $contentPage->slug)->first(),
             'icons' => ContentPages::ICONS,
             'feedEntries' => app(FeedEntries::class)->all(),
+            'legalParts' => $this->legalParts($contentPage),
             'extraLists' => app(\App\Services\Content\PageUsage::class)->extraLists($contentPage->slug),
         ]);
     }
@@ -109,6 +121,7 @@ class ContentPageController extends Controller
     {
         $request->validate([
             'page_json' => ['required', 'string', 'max:2000000'],
+            'legal_json' => ['nullable', 'string', 'max:4000000'],
             'version' => ['required', 'integer'],
         ]);
         if ((int) $request->input('version') !== $contentPage->version) {
@@ -119,7 +132,17 @@ class ContentPageController extends Controller
             return back()->with('error', 'The page could not be read. Nothing was saved; please try again.');
         }
         $data['slug'] = $contentPage->slug;
-        $this->pages->save($contentPage, $data, $request->user()?->id, Str::limit(trim((string) $request->input('note')), 200, '') ?: null);
+        $legal = json_decode((string) $request->input('legal_json'), true);
+        $legalError = is_array($legal) ? $this->legalError($legal) : null;
+        if ($legalError) {
+            return back()->with('error', $legalError.' Nothing was saved.');
+        }
+        DB::transaction(function () use ($contentPage, $data, $request, $legal) {
+            $this->pages->save($contentPage, $data, $request->user()?->id, Str::limit(trim((string) $request->input('note')), 200, '') ?: null);
+            if (is_array($legal)) {
+                $this->saveLegalParts($legal);
+            }
+        });
         ActivityLog::log('updated', 'content_pages', "Updated page '{$contentPage->title}' to version {$contentPage->version}", ['page' => $contentPage->id, 'version' => $contentPage->version]);
 
         return redirect()->route('admin.content-pages.edit', $contentPage)
@@ -152,6 +175,98 @@ class ContentPageController extends Controller
     public function feedEntries(): JsonResponse
     {
         return response()->json(app(FeedEntries::class)->all());
+    }
+
+    /**
+     * A PDF for a document on a page (e.g. the whole Conditions of Carriage), or
+     * with folder "files" one a link on a page opens (a poster, a form); returns its address.
+     */
+    public function uploadPdf(Request $request): JsonResponse
+    {
+        $request->validate(['file' => ['required', 'file', 'mimes:pdf', 'max:20480'], 'folder' => ['nullable', 'in:legal,files']]);
+        $forLink = $request->input('folder') === 'files';
+        $path = $request->file('file')->store($forLink ? 'content/files' : 'legal', 'public');
+        ActivityLog::log('uploaded', 'content_pages', 'Uploaded document PDF '.basename($path), ['path' => $path]);
+
+        // A link on a page is followed on the website, which has its own address.
+        return response()->json(['url' => $forLink ? asset('storage/'.$path) : '/storage/'.$path]);
+    }
+
+    /**
+     * The legal documents shown on a page through a "feed" section, with their parts,
+     * so they are edited inside the page instead of on a screen of their own.
+     *
+     * @return array<string, array{title: string, pdf_url: ?string, contact_email: ?string, sections: array<int, array{heading: string, content: string}>}>
+     */
+    private function legalParts(ContentPage $page): array
+    {
+        return $page->sections
+            ->where('type', 'feed')
+            ->pluck('feed')
+            ->filter(fn ($feed) => (ContentPages::FEEDS[$feed]['collection'] ?? null) === 'legal')
+            ->unique()
+            ->mapWithKeys(function (string $feed) {
+                $document = LegalDocument::findBySlug($feed);
+
+                return $document ? [$feed => [
+                    'title' => $document->title,
+                    'pdf_url' => $document->pdf_url,
+                    'contact_email' => $document->contact_email,
+                    'sections' => collect($document->sections ?? [])->map(fn ($part) => [
+                        'heading' => (string) ($part['heading'] ?? ''),
+                        'content' => (string) ($part['content'] ?? ''),
+                    ])->values()->all(),
+                ]] : [];
+            })
+            ->all();
+    }
+
+    /** Why the legal parts sent with the page cannot be saved, if they cannot. */
+    private function legalError(array $legal): ?string
+    {
+        foreach ($legal as $feed => $document) {
+            if ((ContentPages::FEEDS[$feed]['collection'] ?? null) !== 'legal' || ! is_array($document) || ! is_array($document['sections'] ?? null)) {
+                return 'The document parts could not be read.';
+            }
+            $email = trim((string) ($document['contact_email'] ?? ''));
+            if ($email !== '' && ! filter_var($email, FILTER_VALIDATE_EMAIL)) {
+                return "The contact email \"{$email}\" is not a valid email address.";
+            }
+            if (mb_strlen((string) ($document['pdf_url'] ?? '')) > 1000) {
+                return 'The PDF address is too long.';
+            }
+        }
+
+        return null;
+    }
+
+    /** @param  array<string, array{pdf_url?: ?string, contact_email?: ?string, sections: array<int, array{heading?: ?string, content?: ?string}>}>  $legal */
+    private function saveLegalParts(array $legal): void
+    {
+        foreach ($legal as $feed => $document) {
+            $model = LegalDocument::findBySlug($feed);
+            if (! $model) {
+                continue;
+            }
+            $sections = collect($document['sections'])
+                ->map(fn ($part) => [
+                    'heading' => trim((string) ($part['heading'] ?? '')),
+                    'content' => rtrim((string) ($part['content'] ?? '')),
+                ])
+                ->filter(fn ($part) => $part['heading'] !== '' || $part['content'] !== '')
+                ->values()
+                ->all();
+            $changes = [
+                'sections' => $sections,
+                'pdf_url' => trim((string) ($document['pdf_url'] ?? '')) ?: null,
+                'contact_email' => trim((string) ($document['contact_email'] ?? '')) ?: null,
+            ];
+            $model->fill($changes);
+            if ($model->isDirty()) {
+                $model->save();
+                ActivityLog::log('updated', 'legal_documents', "Updated Legal Document '{$model->title}' from its page");
+            }
+        }
     }
 
     /** Pictures for sections and cards; returns the stored path. */

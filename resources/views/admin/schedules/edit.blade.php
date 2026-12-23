@@ -26,10 +26,21 @@
         </div>
 
         <div class="flex items-center gap-2.5">
-            <a href="{{ route('admin.schedules.index') }}" 
-               class="px-4 py-2.5 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-xs font-bold text-slate-700 transition-all shadow-sm">
-                Cancel
-            </a>
+            @if ($isCurrent ?? false)
+                <a href="{{ route('admin.schedules.index') }}"
+                   class="px-4 py-2.5 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-xs font-bold text-slate-700 transition-all shadow-sm">
+                    All Schedules
+                </a>
+                <a href="{{ route('admin.schedules.create') }}"
+                   class="px-4 py-2.5 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-xs font-bold text-slate-700 transition-all shadow-sm">
+                    Add New Season
+                </a>
+            @else
+                <a href="{{ route('admin.schedules.index') }}"
+                   class="px-4 py-2.5 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-xs font-bold text-slate-700 transition-all shadow-sm">
+                    Cancel
+                </a>
+            @endif
             <button type="button" 
                     @click="document.getElementById('schedule-edit-form').submit()" 
                     class="px-5 py-2.5 rounded-xl bg-accent hover:bg-accent-hover text-navy font-extrabold text-xs shadow-md shadow-accent/20 hover:shadow-lg transition-all flex items-center gap-2">
@@ -61,6 +72,9 @@
     <form id="schedule-edit-form" method="POST" action="{{ route('admin.schedules.update', $schedule) }}" enctype="multipart/form-data" class="space-y-6">
         @csrf
         @method('PUT')
+        @if ($isCurrent ?? false)
+            <input type="hidden" name="return_to" value="current">
+        @endif
 
         <!-- CARD 1: Basic Schedule Info -->
         <div class="naoero-card p-6 bg-white border border-slate-200 space-y-5">
@@ -123,10 +137,65 @@
             </div>
         </div>
 
-        <!-- CARD 2: Validity & Operational Notice -->
+        <!-- CARD 2: Document Attachment -->
         <div class="naoero-card p-6 bg-white border border-slate-200 space-y-5">
             <div class="flex items-center gap-2.5 border-b border-slate-100 pb-3">
                 <div class="w-8 h-8 rounded-xl bg-navy-50 text-navy font-black text-xs flex items-center justify-center">2</div>
+                <div>
+                    <h2 class="text-sm font-extrabold text-navy uppercase tracking-wider">Timetable Document (Downloadable PDF / Excel)</h2>
+                    <p class="text-xs text-ink-muted">Replace current schedule file or update download link.</p>
+                </div>
+            </div>
+
+            @if($schedule->file_path)
+                <div class="flex items-center gap-3.5 p-4 rounded-xl bg-slate-50 border border-slate-200">
+                    <div class="w-10 h-10 rounded-xl bg-rose-50 text-rose-600 flex items-center justify-center font-black text-xs shrink-0">
+                        PDF
+                    </div>
+                    <div class="overflow-hidden flex-1">
+                        <span class="inline-block px-2 py-0.5 rounded text-[10px] font-bold bg-navy-100 text-navy uppercase tracking-wider mb-1">Current Attachment</span>
+                        <p class="text-xs font-semibold text-slate-700 font-mono truncate">{{ $schedule->file_path }}</p>
+                    </div>
+                    @if($schedule->download_url)
+                        <a href="{{ $schedule->download_url }}" target="_blank" class="px-3 py-1.5 rounded-lg bg-white border border-slate-200 hover:bg-slate-100 text-xs font-bold text-navy transition-colors shrink-0">
+                            Download
+                        </a>
+                    @endif
+                </div>
+            @endif
+
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">
+                        Replace Timetable File
+                    </label>
+                    <input type="file" 
+                           name="file" 
+                           accept=".pdf,.docx,.xlsx,.csv,.zip"
+                           class="w-full text-xs text-slate-500 file:mr-4 file:py-2.5 file:px-4 file:rounded-xl file:border-0 file:text-xs file:font-bold file:bg-navy-50 file:text-navy hover:file:bg-navy-100 cursor-pointer border border-slate-200 rounded-xl p-1 bg-slate-50/50">
+                    <p class="text-[11px] text-slate-400 mt-1">PDF, Excel, Word or CSV up to 20MB. The website's download button uses the new file as soon as you save.</p>
+                </div>
+
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">
+                        Or External Document Link (URL)
+                    </label>
+                    <input type="url" 
+                           name="file_url" 
+                           value="{{ old('file_url', $schedule->file_url) }}" 
+                           placeholder="https://example.com/downloads/schedule.pdf" 
+                           class="w-full px-3.5 py-2.5 text-sm rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-accent/40 focus:border-accent">
+                </div>
+            </div>
+        </div>
+
+
+        @include('admin.schedules._timetable', ['schedule' => $schedule])
+
+        <!-- CARD 4: Validity & Operational Notice -->
+        <div class="naoero-card p-6 bg-white border border-slate-200 space-y-5">
+            <div class="flex items-center gap-2.5 border-b border-slate-100 pb-3">
+                <div class="w-8 h-8 rounded-xl bg-navy-50 text-navy font-black text-xs flex items-center justify-center">4</div>
                 <div>
                     <h2 class="text-sm font-extrabold text-navy uppercase tracking-wider">Validity Dates & Operational Advisory</h2>
                     <p class="text-xs text-ink-muted">Set active date ranges and prominent passenger advisories.</p>
@@ -167,10 +236,10 @@
             </div>
         </div>
 
-        <!-- CARD 3: Schedule Notes & Guidelines -->
+        <!-- CARD 5: Schedule Notes & Guidelines -->
         <div class="naoero-card p-6 bg-white border border-slate-200 space-y-4">
             <div class="flex items-center gap-2.5 border-b border-slate-100 pb-3">
-                <div class="w-8 h-8 rounded-xl bg-navy-50 text-navy font-black text-xs flex items-center justify-center">3</div>
+                <div class="w-8 h-8 rounded-xl bg-navy-50 text-navy font-black text-xs flex items-center justify-center">5</div>
                 <div>
                     <h2 class="text-sm font-extrabold text-navy uppercase tracking-wider">Schedule Notes & Passenger Guidelines</h2>
                     <p class="text-xs text-ink-muted">Detailed schedule descriptions, check-in cutoff policies, baggage terms, and transfer instructions.</p>
@@ -178,68 +247,16 @@
             </div>
 
             <div>
-                <textarea name="notes" 
+                <textarea data-no-editor="true" name="notes" 
                           rows="6" 
                           class="wysiwyg-editor w-full px-3.5 py-2.5 text-sm rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-accent/40 focus:border-accent font-sans">{{ old('notes', $schedule->notes) }}</textarea>
             </div>
         </div>
 
-        <!-- CARD 4: Document Attachment -->
-        <div class="naoero-card p-6 bg-white border border-slate-200 space-y-5">
-            <div class="flex items-center gap-2.5 border-b border-slate-100 pb-3">
-                <div class="w-8 h-8 rounded-xl bg-navy-50 text-navy font-black text-xs flex items-center justify-center">4</div>
-                <div>
-                    <h2 class="text-sm font-extrabold text-navy uppercase tracking-wider">Timetable Document (Downloadable PDF / Excel)</h2>
-                    <p class="text-xs text-ink-muted">Replace current schedule file or update download link.</p>
-                </div>
-            </div>
-
-            @if($schedule->file_path)
-                <div class="flex items-center gap-3.5 p-4 rounded-xl bg-slate-50 border border-slate-200">
-                    <div class="w-10 h-10 rounded-xl bg-rose-50 text-rose-600 flex items-center justify-center font-black text-xs shrink-0">
-                        PDF
-                    </div>
-                    <div class="overflow-hidden flex-1">
-                        <span class="inline-block px-2 py-0.5 rounded text-[10px] font-bold bg-navy-100 text-navy uppercase tracking-wider mb-1">Current Attachment</span>
-                        <p class="text-xs font-semibold text-slate-700 font-mono truncate">{{ $schedule->file_path }}</p>
-                    </div>
-                    @if($schedule->file_download_url)
-                        <a href="{{ $schedule->file_download_url }}" target="_blank" class="px-3 py-1.5 rounded-lg bg-white border border-slate-200 hover:bg-slate-100 text-xs font-bold text-navy transition-colors shrink-0">
-                            Download
-                        </a>
-                    @endif
-                </div>
-            @endif
-
-            <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
-                <div>
-                    <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">
-                        Replace Timetable File
-                    </label>
-                    <input type="file" 
-                           name="file" 
-                           accept=".pdf,.docx,.xlsx,.csv,.zip"
-                           class="w-full text-xs text-slate-500 file:mr-4 file:py-2.5 file:px-4 file:rounded-xl file:border-0 file:text-xs file:font-bold file:bg-navy-50 file:text-navy hover:file:bg-navy-100 cursor-pointer border border-slate-200 rounded-xl p-1 bg-slate-50/50">
-                    <p class="text-[11px] text-slate-400 mt-1">PDF, Excel, Word or CSV up to 20MB.</p>
-                </div>
-
-                <div>
-                    <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">
-                        Or External Document Link (URL)
-                    </label>
-                    <input type="url" 
-                           name="file_url" 
-                           value="{{ old('file_url', $schedule->file_url) }}" 
-                           placeholder="https://example.com/downloads/schedule.pdf" 
-                           class="w-full px-3.5 py-2.5 text-sm rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-accent/40 focus:border-accent">
-                </div>
-            </div>
-        </div>
-
-        <!-- CARD 5: Status & Visibility -->
+        <!-- CARD 6: Status & Visibility -->
         <div class="naoero-card p-6 bg-white border border-slate-200 space-y-4">
             <div class="flex items-center gap-2.5 border-b border-slate-100 pb-3">
-                <div class="w-8 h-8 rounded-xl bg-navy-50 text-navy font-black text-xs flex items-center justify-center">5</div>
+                <div class="w-8 h-8 rounded-xl bg-navy-50 text-navy font-black text-xs flex items-center justify-center">6</div>
                 <div>
                     <h2 class="text-sm font-extrabold text-navy uppercase tracking-wider">Status & Visibility</h2>
                     <p class="text-xs text-ink-muted">Enable or disable timetable visibility on the public timetables page.</p>

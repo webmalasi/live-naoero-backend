@@ -150,7 +150,7 @@
                         <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">
                             Banner Description / Subtitle
                         </label>
-                        <textarea name="banner_description" 
+                        <textarea data-no-editor="true" name="banner_description" 
                                   rows="3" 
                                   class="w-full px-3.5 py-2.5 text-sm rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-accent/40">{{ old('banner_description', $banner->banner_description) }}</textarea>
                     </div>
@@ -160,14 +160,14 @@
             <!-- 3. Visual Banner Image -->
             <div class="space-y-4">
                 <h3 class="text-sm font-extrabold text-navy uppercase tracking-wider border-b border-slate-100 pb-2">
-                    3. Banner Background Image
+                    3. Banner Pictures (desktop, tablet, mobile)
                 </h3>
 
                 <div class="grid grid-cols-1 md:grid-cols-2 gap-4 items-center">
                     <div>
                         <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">
-                            Upload New Banner Image
-                            <span class="text-[10px] text-slate-400 font-normal">(PNG, JPG, WebP up to 5MB, recommended 1920x800)</span>
+                            Desktop picture
+                            <span class="text-[10px] text-slate-400 font-normal">(desktop, 1920 × 600 px; PNG, JPG, WebP up to 5MB)</span>
                         </label>
                         <input type="file" 
                                name="banner_image_file" 
@@ -185,6 +185,7 @@
                                class="w-full px-3.5 py-2.5 text-sm font-mono rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-accent/40">
                     </div>
                 </div>
+                @include('admin.banners._screen_images', ['banner' => $banner])
             </div>
 
             <!-- 4. CTA Button & Controls -->

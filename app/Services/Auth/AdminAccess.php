@@ -55,7 +55,7 @@ final class AdminAccess
         'Website & App Content' => [
             'content.view' => 'View website and app pages, lists, banners, news, legal and travel information',
             'content.manage' => 'Create, edit and publish website and app pages and lists',
-            'notices.manage' => 'Manage the notice bar and alerts',
+            'notices.manage' => 'Manage the notice bar, alerts and customer notifications (sent to every customer)',
         ],
         'Airline Operations' => [
             'flights.view' => 'View flight schedules',
@@ -70,6 +70,10 @@ final class AdminAccess
         'Public Users' => [
             'customers.view' => 'View public users (customers), their bookings, orders and activity',
             'customers.manage' => 'Disable / re-enable customers, sign them out, handle deletion requests',
+        ],
+        'Guest Visit Logs' => [
+            'guests.view' => 'View guest visits: every hit on /return-main (IP, device, reference, surname)',
+            'guests.export' => 'Export guest visits',
         ],
         'Shop & Gift Cards' => [
             'shop.products.view' => 'View shop products and merchandise',
@@ -141,6 +145,8 @@ final class AdminAccess
         'admin.permissions.*' => [['permissions.view'], ['permissions.edit']],
 
         // Public users, flight bookings and refunds.
+        'admin.guest-visits.export' => [['guests.export'], ['guests.export']],
+        'admin.guest-visits.*' => [['guests.view'], ['guests.view']],
         'admin.customers.*' => [['customers.view'], ['customers.manage']],
         'admin.flight-bookings.*' => [['bookings.view'], ['bookings.manage']],
         'admin.refund-requests.*' => [['bookings.view'], ['bookings.manage']],
@@ -169,6 +175,7 @@ final class AdminAccess
 
         // Website & app content.
         'admin.notices.*' => [['content.view', 'notices.manage'], ['notices.manage']],
+        'admin.announcements.*' => [['content.view', 'notices.manage'], ['notices.manage']],
         'admin.content-pages.*' => [['content.view', 'content.manage'], ['content.manage']],
         'admin.banners.*' => [['content.view', 'content.manage'], ['content.manage']],
         'admin.posts.*' => [['content.view', 'content.manage'], ['content.manage']],

@@ -33,7 +33,7 @@ class SiteSettingApiController extends Controller
             ]);
         }
 
-        $activeNotices = Notice::query()
+        $activeNotices = Notice::query()->shownOn(null)
             ->active()
             ->ordered()
             ->get();
@@ -91,7 +91,7 @@ class SiteSettingApiController extends Controller
 
         $activeNotice = null;
         if ($masterNoticeEnabled) {
-            $activeNotice = Notice::query()->active()->ordered()->first();
+            $activeNotice = Notice::query()->shownOn(null)->active()->ordered()->first();
         }
 
         // Fetch all active page banners
@@ -126,6 +126,8 @@ class SiteSettingApiController extends Controller
             'top_header_menu' => $topHeaderMenu,
             'header_menu' => $topHeaderMenu,
             'notice_bar_enabled' => $masterNoticeEnabled,
+            // Site Settings: off hides every Corporate Login link and page on the website.
+            'corporate_login_enabled' => in_array($rawSettings['corporate_login_enabled'] ?? '0', ['1', 'true', 1, true], true),
             'active_notice' => $activeNotice,
             'page_banners' => $pageBanners,
             'banners' => $pageBanners,

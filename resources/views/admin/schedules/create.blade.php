@@ -180,7 +180,7 @@
             </div>
 
             <div>
-                <textarea name="notes" 
+                <textarea data-no-editor="true" name="notes" 
                           rows="6" 
                           placeholder="Provide timetable notes, local time disclosures, and passenger instructions..." 
                           class="wysiwyg-editor w-full px-3.5 py-2.5 text-sm rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-accent/40 focus:border-accent font-sans">{{ old('notes') }}</textarea>
@@ -221,6 +221,9 @@
                 </div>
             </div>
         </div>
+
+
+        @include('admin.schedules._timetable', ['schedule' => null])
 
         <!-- CARD 5: Status & Visibility -->
         <div class="naoero-card p-6 bg-white border border-slate-200 space-y-4">

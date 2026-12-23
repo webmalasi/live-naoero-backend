@@ -1,0 +1,55 @@
+{
+    "slug": "not-found",
+    "title": "Page not found (404)",
+    "group": "pages",
+    "path": "/404",
+    "summary": "Shown when someone opens an address that does not exist on the website.",
+    "seo_title": "Page not found | Naoero Airlines",
+    "seo_description": null,
+    "banner_key": null,
+    "sort_order": 895,
+    "sections": [
+        {
+            "key": "hero",
+            "type": "text",
+            "show_on": "website",
+            "subheading": "Error 404",
+            "heading": "Looks like this flight has left the gate",
+            "body": "The page you are looking for has moved, been renamed or never existed. Let us get you back on course.",
+            "button_label": "Back to home",
+            "button_url": "/"
+        },
+        {
+            "key": "links",
+            "type": "cards",
+            "show_on": "website",
+            "heading": "Popular pages",
+            "items": [
+                {
+                    "title": "Destinations",
+                    "text": "Explore where Naoero Airlines flies across the Pacific.",
+                    "link_url": "/destinations",
+                    "icon": "globe"
+                },
+                {
+                    "title": "Flight Schedule",
+                    "text": "See our current timetable and download a printable copy.",
+                    "link_url": "/travel-info/flight-schedule",
+                    "icon": "calendar-days"
+                },
+                {
+                    "title": "Specials",
+                    "text": "The latest fares and sales.",
+                    "link_url": "/specials",
+                    "icon": "ticket"
+                },
+                {
+                    "title": "Contact Us",
+                    "text": "Our team is here to help.",
+                    "link_url": "/contact-us",
+                    "icon": "headphones"
+                }
+            ]
+        }
+    ]
+}

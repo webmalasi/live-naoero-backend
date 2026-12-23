@@ -4,7 +4,9 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Models\ActivityLog;
+use App\Models\ContentPage;
 use App\Models\LegalDocument;
+use App\Models\PageBanner;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
@@ -20,7 +22,13 @@ class LegalDocumentController extends Controller
 
     public function edit(LegalDocument $legalDocument): View
     {
-        return view('admin.legal_documents.edit', compact('legalDocument'));
+        return view('admin.legal_documents.edit', [
+            'legalDocument' => $legalDocument,
+            // The top banner of the document's page, whose picture is changed right here.
+            'banner' => PageBanner::findByPage($legalDocument->slug),
+            // The page the document sits in, whose own text (intro, closing lines) is edited there.
+            'page' => ContentPage::where('slug', $legalDocument->slug)->first(),
+        ]);
     }
 
     public function update(Request $request, LegalDocument $legalDocument): RedirectResponse
@@ -39,6 +47,7 @@ class LegalDocumentController extends Controller
             'last_reviewed_at' => ['nullable', 'date'],
             'next_review_at' => ['nullable', 'date'],
             'is_active' => ['nullable', 'boolean'],
+            'banner_file' => ['nullable', 'image', 'mimes:png,jpg,jpeg,webp', 'max:5120'],
         ]);
 
         $validated['is_active'] = $request->boolean('is_active');
@@ -48,7 +57,18 @@ class LegalDocumentController extends Controller
             $validated['pdf_url'] = '/storage/' . $path;
         }
 
-        unset($validated['pdf_file']);
+        unset($validated['pdf_file'], $validated['banner_file']);
+
+        // A new banner picture goes to the page's banner (shown before the document's own).
+        if ($request->hasFile('banner_file')) {
+            $path = '/storage/'.$request->file('banner_file')->store('banners', 'public');
+            $banner = PageBanner::findByPage($legalDocument->slug);
+            if ($banner) {
+                $banner->update(['banner_image' => $path]);
+            } else {
+                $validated['banner_image'] = $path;
+            }
+        }
 
         // Handle visual dynamic sections array
         if ($request->has('sections') && is_array($request->input('sections'))) {
@@ -62,6 +82,9 @@ class LegalDocumentController extends Controller
                 }
             }
             $validated['sections'] = $cleanedSections;
+        } elseif ($request->boolean('sections_shown') && ! $request->filled('sections_json')) {
+            // Every part was removed in the editor.
+            $validated['sections'] = [];
         } elseif ($request->filled('sections_json')) {
             $decoded = json_decode($request->input('sections_json'), true);
             if (is_array($decoded)) {

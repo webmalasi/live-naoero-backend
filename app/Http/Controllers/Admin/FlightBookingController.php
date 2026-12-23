@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Services\Booking\BookingExtras;
+use App\Services\Logging\PaymentPageLogs;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -38,7 +39,8 @@ class FlightBookingController extends Controller
     {
         $this->allow($request);
         $query = DB::table('bookings as b')->join('customers as c', 'c.id', '=', 'b.customer_id')
-            ->select('b.*', 'c.first_name', 'c.last_name', 'c.zenith_login', 'c.email as customer_main_email')
+            ->leftJoin('guest_checkouts as g', 'g.customer_id', '=', 'c.id')
+            ->select('b.*', 'c.first_name', 'c.last_name', 'c.zenith_login', 'c.email as customer_main_email', 'c.status as customer_status', 'g.email as guest_email', 'g.phone as guest_phone')
             ->selectSub(DB::table('booking_payments')->whereColumn('booking_id', 'b.id')->selectRaw('count(*)'), 'payment_attempts')
             ->orderByDesc('b.created_at');
 
@@ -58,7 +60,7 @@ class FlightBookingController extends Controller
         if ($search = trim((string) $request->input('search'))) {
             $like = '%'.mb_strtolower($search).'%';
             $query->where(fn ($q) => $q->whereRaw('upper(b.pnr) = ?', [strtoupper($search)])
-                ->orWhereRaw('lower(c.zenith_login) like ?', [$like])->orWhereRaw("lower(coalesce(c.email, '')) like ?", [$like])
+                ->orWhereRaw('lower(c.zenith_login) like ?', [$like])->orWhereRaw("lower(coalesce(c.email, '')) like ?", [$like])->orWhereRaw("lower(coalesce(g.email, '')) like ?", [$like])
                 ->orWhereRaw("lower(coalesce(c.first_name, '') || ' ' || coalesce(c.last_name, '')) like ?", [$like])
                 ->orWhereRaw('lower(cast(b.summary as text)) like ?', [$like])
                 // A phone number, typed any way ("+91 98997 65000", "9899765000").
@@ -114,7 +116,8 @@ class FlightBookingController extends Controller
         $this->allow($request);
         abort_unless(Str::isUuid($booking), 404);
         $b = DB::table('bookings as b')->join('customers as c', 'c.id', '=', 'b.customer_id')
-            ->where('b.id', $booking)->select('b.*', 'c.first_name', 'c.last_name', 'c.zenith_login', 'c.email as customer_main_email', 'c.id as customer_id', 'c.phone_e164 as customer_phone')->first();
+            ->leftJoin('guest_checkouts as g', 'g.customer_id', '=', 'c.id')
+            ->where('b.id', $booking)->select('b.*', 'c.first_name', 'c.last_name', 'c.zenith_login', 'c.email as customer_main_email', 'c.id as customer_id', 'c.phone_e164 as customer_phone', 'c.status as customer_status', 'g.email as guest_email', 'g.phone as guest_phone', 'g.platform as guest_platform', 'g.ip as guest_ip')->first();
         abort_unless($b, 404);
 
         return view('admin.flight_bookings.show', [
@@ -124,6 +127,8 @@ class FlightBookingController extends Controller
             'extras' => BookingExtras::current(json_decode((string) $b->zenith_booking, true) ?: []),
             'status' => self::status($b),
             'payments' => DB::table('booking_payments')->where('booking_id', $b->id)->orderByDesc('created_at')->get(),
+            // What the app reported going wrong on this booking's payment pages.
+            'paymentPageLogs' => PaymentPageLogs::withContext(PaymentPageLogs::forBooking($b->id)->orderByDesc('l.received_at')->limit(100)->get()),
             // Cancellations and refunds the customer made in the app or on the website.
             'cancellations' => DB::table('booking_cancellations')->where('booking_id', $b->id)->orderByDesc('created_at')->get(),
             'events' => DB::table('auth_events')->where('customer_id', $b->customer_id)->whereIn('event', ['booking_create', 'booking_modify', 'booking_find', 'booking_remove', 'payment_start', 'payment_result'])

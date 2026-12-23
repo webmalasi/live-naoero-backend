@@ -187,7 +187,7 @@
                         <label class="block text-xs font-extrabold uppercase tracking-wider text-slate-700 mb-1.5">
                             Short Description (Home Explore Card)
                         </label>
-                        <textarea name="short_description" rows="2" placeholder="Discover creative spaces, music and restaurants in Queensland's capital city" class="w-full px-3.5 py-2.5 text-sm rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-accent/40 focus:border-accent">{{ old('short_description') }}</textarea>
+                        <textarea data-no-editor="true" name="short_description" rows="2" placeholder="Discover creative spaces, music and restaurants in Queensland's capital city" class="w-full px-3.5 py-2.5 text-sm rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-accent/40 focus:border-accent">{{ old('short_description') }}</textarea>
                     </div>
 
                     <!-- Discover Heading -->
@@ -212,7 +212,7 @@
                             <label class="block text-xs font-extrabold uppercase tracking-wider text-slate-700 mb-1.5">
                                 Banner Floating Box Text
                             </label>
-                            <textarea name="banner_text" rows="2" placeholder="With an incredible restaurant scene..." class="w-full px-3.5 py-2.5 text-sm rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-accent/40 focus:border-accent">{{ old('banner_text') }}</textarea>
+                            <textarea data-no-editor="true" name="banner_text" rows="2" placeholder="With an incredible restaurant scene..." class="w-full px-3.5 py-2.5 text-sm rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-accent/40 focus:border-accent">{{ old('banner_text') }}</textarea>
                         </div>
 
                         <!-- Quote -->
@@ -220,7 +220,7 @@
                             <label class="block text-xs font-extrabold uppercase tracking-wider text-slate-700 mb-1.5">
                                 Highlight Quote Box
                             </label>
-                            <textarea name="quote" rows="2" placeholder="If you're after endless blue skies, golden beaches..." class="w-full px-3.5 py-2.5 text-sm rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-accent/40 focus:border-accent">{{ old('quote') }}</textarea>
+                            <textarea data-no-editor="true" name="quote" rows="2" placeholder="If you're after endless blue skies, golden beaches..." class="w-full px-3.5 py-2.5 text-sm rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-accent/40 focus:border-accent">{{ old('quote') }}</textarea>
                         </div>
                     </div>
                 </div>
@@ -313,7 +313,7 @@
                                         <label class="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1">
                                             Highlight Description
                                         </label>
-                                        <textarea x-model="item.description" rows="3" placeholder="Detailed description of why visitors love this..." class="w-full px-3.5 py-2 text-sm rounded-xl border border-slate-200 bg-white focus:outline-none focus:ring-2 focus:ring-accent/40"></textarea>
+                                        <textarea data-no-editor="true" x-model="item.description" rows="3" placeholder="Detailed description of why visitors love this..." class="w-full px-3.5 py-2 text-sm rounded-xl border border-slate-200 bg-white focus:outline-none focus:ring-2 focus:ring-accent/40"></textarea>
                                     </div>
                                 </div>
                             </div>
@@ -374,7 +374,7 @@
                                     <label class="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1">
                                         Activity Description
                                     </label>
-                                    <textarea x-model="act.description" rows="2" placeholder="Describe the activity, highlights, or tips..." class="w-full px-3.5 py-2 text-sm rounded-xl border border-slate-200 bg-white focus:outline-none focus:ring-2 focus:ring-accent/40"></textarea>
+                                    <textarea data-no-editor="true" x-model="act.description" rows="2" placeholder="Describe the activity, highlights, or tips..." class="w-full px-3.5 py-2 text-sm rounded-xl border border-slate-200 bg-white focus:outline-none focus:ring-2 focus:ring-accent/40"></textarea>
                                 </div>
                             </div>
 
@@ -527,7 +527,7 @@
                                         <label class="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1">
                                             Hotel Description & Amenities
                                         </label>
-                                        <textarea x-model="stay.description" rows="3" placeholder="Location, rooms, swimming pool, restaurant amenities..." class="w-full px-3.5 py-2 text-sm rounded-xl border border-slate-200 bg-white focus:outline-none focus:ring-2 focus:ring-accent/40"></textarea>
+                                        <textarea data-no-editor="true" x-model="stay.description" rows="3" placeholder="Location, rooms, swimming pool, restaurant amenities..." class="w-full px-3.5 py-2 text-sm rounded-xl border border-slate-200 bg-white focus:outline-none focus:ring-2 focus:ring-accent/40"></textarea>
                                     </div>
                                 </div>
                             </div>

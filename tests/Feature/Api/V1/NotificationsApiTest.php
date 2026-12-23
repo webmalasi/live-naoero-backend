@@ -64,7 +64,7 @@ class NotificationsApiTest extends AppApiTestCase
         $this->assertSame(['screen' => 'booking', 'pnr' => '003PUX'], $confirmed['action']);
         $this->assertSame('Booking 003PUX is confirmed', $confirmed['title']);
         $this->assertSame(3, $list['unreadCount']);
-        $this->assertSame(['flights' => 0, 'bookings' => 3, 'shop' => 0, 'account' => 0], $list['unreadByCategory']);
+        $this->assertSame(['flights' => 0, 'bookings' => 3, 'shop' => 0, 'account' => 0, 'general' => 0], $list['unreadByCategory']);
     }
 
     public function test_the_inbox_filters_reads_deletes_and_pages(): void

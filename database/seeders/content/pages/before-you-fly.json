@@ -1,0 +1,72 @@
+{
+    "slug": "before-you-fly",
+    "title": "Before You Fly",
+    "group": "travel-info",
+    "path": "/travel-info/before-you-fly",
+    "summary": "Everything you need to know before you travel with Naoero Airlines.",
+    "seo_title": "Before You Fly | Naoero Airlines",
+    "seo_description": "Check-in times, travelling with children, unaccompanied minors, pregnancy, mobility assistance and special requests.",
+    "banner_key": "before-you-fly",
+    "sort_order": 205,
+    "sections": [
+        {
+            "key": "hero",
+            "type": "text",
+            "show_on": "website",
+            "subheading": "Home > Travel Info > Before You Fly",
+            "heading": "Before You Fly",
+            "body": "Everything you need to know before you travel with Naoero Airlines."
+        },
+        {
+            "key": "guides",
+            "type": "cards",
+            "show_on": "website",
+            "heading": "",
+            "button_label": "Know More",
+            "items": [
+                {
+                    "title": "Check-In Times",
+                    "text": "Here at Naoero Airlines, we try to make your check-in experience as smooth as possible.",
+                    "link_url": "/travel-info/before-you-fly/check-in-times",
+                    "icon": "clock"
+                },
+                {
+                    "title": "Travelling With Children",
+                    "text": "Let us know in advance if you need any special assistance, dietary support or additional services.",
+                    "link_url": "/travel-info/before-you-fly/travelling-with-children",
+                    "icon": "baby"
+                },
+                {
+                    "title": "Unaccompanied Minors",
+                    "text": "Everything you must do to transport an Unaccompanied Minor (UM) on a Naoero Airlines flight.",
+                    "link_url": "/travel-info/before-you-fly/unaccompanied-minors",
+                    "icon": "user-check"
+                },
+                {
+                    "title": "Flying While Pregnant",
+                    "text": "Please read the information below so we can help make your journey comfortable.",
+                    "link_url": "/travel-info/before-you-fly/flying-while-pregnant",
+                    "icon": "heart-handshake"
+                },
+                {
+                    "title": "Mobility Assistance",
+                    "text": "Whether you travel with a wheelchair or mobility aid, or need extra help, we are here for you.",
+                    "link_url": "/travel-info/before-you-fly/mobility-assistance",
+                    "icon": "accessibility"
+                },
+                {
+                    "title": "Special Requests And Assistance",
+                    "text": "Let us know in advance if there is anything we can do to make your journey more comfortable.",
+                    "link_url": "/travel-info/before-you-fly/special-requests-and-assistance",
+                    "icon": "message-circle"
+                },
+                {
+                    "title": "Visa Requirements",
+                    "text": "Make sure your passport, visa and onward travel documents are ready before you fly.",
+                    "link_url": "/travel-info/before-you-fly/visa-requirements",
+                    "icon": "file-text"
+                }
+            ]
+        }
+    ]
+}

@@ -151,6 +151,41 @@ class CmsAdminTest extends TestCase
         $this->assertDatabaseMissing('team_members', ['name' => 'Captain Sarah']);
     }
 
+    public function test_team_list_and_edit_screen_show_each_persons_own_photo(): void
+    {
+        $withPhoto = TeamMember::create([
+            'name' => 'James Dageago',
+            'role' => 'Chief Pilot',
+            'department' => 'Flight Operations',
+            'photo' => 'https://example.com/james.jpg',
+            'is_active' => true,
+        ]);
+        TeamMember::create([
+            'name' => 'Sarah Akubor',
+            'role' => 'Head of Cabin Crew',
+            'department' => 'Board of Directors',
+            'photo' => 'team/sarah.jpg',
+            'is_active' => true,
+        ]);
+        TeamMember::create([
+            'name' => 'No Photo',
+            'role' => 'Manager',
+            'department' => 'Operations',
+            'is_active' => true,
+        ]);
+
+        $this->actingAs($this->admin)->get(route('admin.team-members.index'))
+            ->assertOk()
+            ->assertSee('src="https://example.com/james.jpg"', false)
+            ->assertSee('src="'.asset('storage/team/sarah.jpg').'"', false)
+            ->assertSee('NP')
+            ->assertDontSee('photo-1534528741775');
+
+        $this->actingAs($this->admin)->get(route('admin.team-members.edit', $withPhoto))
+            ->assertOk()
+            ->assertSee('src="https://example.com/james.jpg"', false);
+    }
+
     public function test_admin_can_access_careers_and_applications()
     {
         $response = $this->actingAs($this->admin)->get(route('admin.careers.index'));

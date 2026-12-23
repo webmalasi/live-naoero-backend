@@ -1,0 +1,124 @@
+{
+    "slug": "pre-purchased-additional-baggage",
+    "title": "Pre-Purchased Additional Baggage",
+    "group": "pages",
+    "path": "/travel-info/baggage/pre-purchased-additional-baggage",
+    "summary": "Pre-purchase additional baggage online and enjoy lower rates than at the airport.",
+    "seo_title": "Pre-Purchased Additional Baggage | Naoero Airlines",
+    "seo_description": "Pre-purchase 5kg to 25kg of additional baggage online for less than airport prices, up to 24 hours before departure.",
+    "banner_key": "pre-purchased-additional-baggage",
+    "sort_order": 165,
+    "sections": [
+        {
+            "key": "hero",
+            "type": "text",
+            "show_on": "website",
+            "subheading": "About Us > Specials > Pre-Purchased Additional Baggage",
+            "heading": "Purchase Additional Baggage",
+            "body": "Pre-purchase additional baggage and save $$",
+            "image_alt": "Cargo being loaded onto a Naoero Airlines aircraft at sunset",
+            "image": "seed:additional-baggage/hero.jpg"
+        },
+        {
+            "key": "intro",
+            "type": "text",
+            "show_on": "both",
+            "subheading": "Special Offer",
+            "heading": "Pre-Purchase Additional Baggage And Save!",
+            "body": "Planning to pack a little extra? Save more by pre-purchasing additional baggage allowance online at naoeroair.com, where you'll enjoy lower rates than at the airport.",
+            "button_label": "Manage My Booking",
+            "button_url": "/trips"
+        },
+        {
+            "key": "benefits",
+            "type": "cards",
+            "show_on": "both",
+            "heading": "Why Pre-Purchase?",
+            "items": [
+                {
+                    "title": "Flexible Options",
+                    "icon": "luggage",
+                    "text": "Additional baggage can be purchased in increments of 5kg, 10kg, 15kg, 20kg, or 25kg, giving you the flexibility to pack exactly what you need."
+                },
+                {
+                    "title": "Easy Booking",
+                    "icon": "ticket",
+                    "text": "Add extra baggage at the time of booking as an ancillary add-on, or if you've already booked, simply log into [My Booking](/trips) to make your purchase."
+                },
+                {
+                    "title": "Convenient & Cost-Effective",
+                    "icon": "wallet",
+                    "text": "Pre-purchased baggage is available up to 24 hours before departure, subject to space availability."
+                }
+            ]
+        },
+        {
+            "key": "cta",
+            "type": "text",
+            "show_on": "both",
+            "heading": "Secure Your Extra Allowance Today",
+            "body": "Avoid last-minute fees and travel with peace of mind - secure your extra baggage allowance in advance today!",
+            "button_label": "Book A Flight",
+            "button_url": "/"
+        },
+        {
+            "key": "rates",
+            "type": "gallery",
+            "show_on": "both",
+            "heading": "Additional Baggage Rates",
+            "image_alt": "Naoero Airlines pre-purchased additional baggage and excess baggage rates per route",
+            "items": [
+                {
+                    "image": "seed:additional-baggage/rates.png",
+                    "title": "Pre-purchased additional baggage and excess baggage rates"
+                }
+            ]
+        },
+        {
+            "key": "note",
+            "type": "notice",
+            "show_on": "both",
+            "heading": "Please Note",
+            "body": "- Pre-purchased additional baggage allowance will be charged in your local currency. The table above shows the AUD price.\n- Airport prices are shown in the local currency.\n- These prices are subject to change."
+        },
+        {
+            "key": "groups",
+            "type": "text",
+            "show_on": "both",
+            "subheading": "Groups",
+            "heading": "Group Bookings",
+            "body": "If you have a group of 10+ people, get in touch for a group rate!",
+            "button_label": "Know More",
+            "button_url": "/group-bookings"
+        },
+        {
+            "key": "quick-links",
+            "type": "links",
+            "show_on": "website",
+            "heading": "Quick Links",
+            "items": [
+                {
+                    "title": "Additional Baggage",
+                    "text": "Pre-purchased and excess baggage: how it works, payment and check-in.",
+                    "link_label": "Know More",
+                    "link_url": "/travel-info/additional-baggage",
+                    "image": "seed:shared/fad0f1e2-quickLink1.png"
+                },
+                {
+                    "title": "Baggage",
+                    "text": "Please take note of our baggage allowances before you fly.",
+                    "link_label": "Know More",
+                    "link_url": "/travel-info/baggage",
+                    "image": "seed:shared/3dd99e0f-quickLink2.png"
+                },
+                {
+                    "title": "Specials",
+                    "text": "See our latest fares and special offers.",
+                    "link_label": "Know More",
+                    "link_url": "/specials",
+                    "image": "seed:shared/3ba0f670-quickLink3.png"
+                }
+            ]
+        }
+    ]
+}

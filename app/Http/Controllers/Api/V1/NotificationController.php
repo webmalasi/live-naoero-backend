@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Api\V1;
 
 use App\Exceptions\ApiException;
+use App\Services\Notifications\CustomerAnnouncements;
 use App\Services\Notifications\CustomerNotices;
 use App\Services\Support\Js;
 use Carbon\CarbonImmutable;
@@ -21,13 +22,14 @@ class NotificationController extends ApiController
     private const MAX = 100;
 
     /**
-     * Newest first. ?category=flights|bookings|shop|account, ?unread=1,
+     * Newest first. ?category=flights|bookings|shop|account|general, ?unread=1,
      * ?limit (1-100, default 50), ?before (a notice's createdAt, for the
      * next page).
      */
     public function index(Request $request): JsonResponse
     {
         $customer = $this->customer($request);
+        $this->catchUp($customer->id);
         $limit = max(1, min(self::MAX, (int) $request->query('limit', 50)));
         $category = $request->query('category');
         if ($category !== null && ! isset(CustomerNotices::CATEGORIES[$category])) {
@@ -62,7 +64,20 @@ class NotificationController extends ApiController
 
     public function unreadCount(Request $request): JsonResponse
     {
-        return $this->json($this->counts($this->customer($request)->id));
+        $customerId = $this->customer($request)->id;
+        $this->catchUp($customerId);
+
+        return $this->json($this->counts($customerId));
+    }
+
+    /** General notifications still live that this customer has not had (a new account, sent while away). */
+    private function catchUp(string $customerId): void
+    {
+        try {
+            app(CustomerAnnouncements::class)->deliverTo($customerId);
+        } catch (\Throwable $e) {
+            report($e);
+        }
     }
 
     public function read(Request $request, string $id): JsonResponse

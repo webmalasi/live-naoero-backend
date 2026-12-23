@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Services\Content\CleansAdminText;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -9,6 +10,7 @@ use Illuminate\Support\Str;
 
 class Testimonial extends Model
 {
+    use CleansAdminText;
     use HasFactory;
 
     protected $fillable = [
@@ -52,5 +54,17 @@ class Testimonial extends Model
         }
 
         return asset('storage/'.ltrim($this->image, '/'));
+    }
+
+    /**
+     * Fields the website and the app show as plain words or marked text.
+     *
+     * @return array{plain?: list<string>, marks?: list<string>}
+     */
+    protected function adminTextFields(): array
+    {
+        return [
+            'plain' => ['quote'],
+        ];
     }
 }

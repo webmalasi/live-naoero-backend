@@ -3,7 +3,7 @@
 @section('title', 'Page Banners & Hero Images')
 
 @section('content')
-<div class="space-y-6">
+<div class="space-y-6" x-data='bannersFilter(@json($search), @json($status))' x-init="init()">
 
     <!-- Header & Statistics -->
     <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
@@ -67,44 +67,54 @@
         </div>
     </div>
 
-    <!-- Search and Filter Bar -->
-    <div class="naoero-card p-4 bg-white border border-slate-200">
-        <form method="GET" action="{{ route('admin.banners.index') }}" class="grid grid-cols-1 sm:grid-cols-12 gap-3 items-center">
-            <div class="sm:col-span-8 relative">
-                <input type="text" 
-                       name="search" 
-                       value="{{ request('search') }}" 
-                       placeholder="Search by page name, key, heading, description..." 
-                       class="w-full pl-10 pr-4 py-2 text-sm rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-accent/40 focus:border-accent">
-                <svg class="w-4 h-4 text-slate-400 absolute left-3.5 top-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/>
-                </svg>
+    <!-- Search and filters: as you type, no reload -->
+    <div class="sticky top-16 z-20 -mx-1 px-1 py-2 bg-[#F5F7FB]/95 backdrop-blur">
+        <div class="bg-white border border-slate-200 rounded-2xl shadow-sm p-3 space-y-3">
+            <div class="relative">
+                <svg class="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-4.35-4.35M11 19a8 8 0 100-16 8 8 0 000 16z"/></svg>
+                <input type="search" x-model="q" @input="apply()" x-ref="search" placeholder="Search banners by page, address, heading or words… (press / to search)" autofocus
+                       class="w-full pl-10 pr-4 py-2.5 text-sm rounded-xl border border-slate-200 focus:ring-2 focus:ring-navy focus:border-navy">
             </div>
-
-            <div class="sm:col-span-3">
-                <select name="status" class="w-full px-3 py-2 text-xs font-bold rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-accent/40">
-                    <option value="">All Statuses</option>
-                    <option value="active" {{ request('status') === 'active' ? 'selected' : '' }}>Active Only</option>
-                    <option value="inactive" {{ request('status') === 'inactive' ? 'selected' : '' }}>Inactive Only</option>
-                </select>
+            <div class="flex flex-wrap items-center gap-x-5 gap-y-2 text-xs">
+                <div class="flex items-center gap-1.5">
+                    <span class="font-bold text-slate-500 uppercase tracking-wider text-[10px]">Status</span>
+                    <template x-for="o in [['all','All'],['active','Live'],['inactive','Hidden']]" :key="o[0]">
+                        <button type="button" @click="status = o[0]; apply()" :class="status === o[0] ? 'bg-navy text-white' : 'bg-slate-100 text-slate-700 hover:bg-slate-200'" class="px-3 py-1 rounded-full font-bold" x-text="o[1]"></button>
+                    </template>
+                </div>
+                <div class="flex items-center gap-1.5">
+                    <span class="font-bold text-slate-500 uppercase tracking-wider text-[10px]">Pictures</span>
+                    <template x-for="o in [['all','All'],['phone','Own phone picture'],['nophone','No phone picture']]" :key="o[0]">
+                        <button type="button" @click="pictures = o[0]; apply()" :class="pictures === o[0] ? 'bg-navy text-white' : 'bg-slate-100 text-slate-700 hover:bg-slate-200'" class="px-3 py-1 rounded-full font-bold" x-text="o[1]"></button>
+                    </template>
+                </div>
+                <div class="flex items-center gap-1.5">
+                    <span class="font-bold text-slate-500 uppercase tracking-wider text-[10px]">Button</span>
+                    <template x-for="o in [['all','All'],['yes','With a button'],['no','No button']]" :key="o[0]">
+                        <button type="button" @click="button = o[0]; apply()" :class="button === o[0] ? 'bg-navy text-white' : 'bg-slate-100 text-slate-700 hover:bg-slate-200'" class="px-3 py-1 rounded-full font-bold" x-text="o[1]"></button>
+                    </template>
+                </div>
+                <div class="ml-auto flex items-center gap-3">
+                    <span class="text-slate-500"><b class="text-navy" x-text="shown"></b> of <span x-text="total"></span> shown</span>
+                    <button type="button" x-show="filtered" x-cloak @click="reset()" class="font-bold text-navy underline">Clear filters</button>
+                </div>
             </div>
-
-            <div class="sm:col-span-1 flex items-center gap-1">
-                <button type="submit" class="w-full py-2 bg-navy text-white text-xs font-bold rounded-xl hover:bg-navy/90 transition-all flex items-center justify-center">
-                    Filter
-                </button>
-            </div>
-        </form>
+        </div>
     </div>
 
     <!-- Banners Grid / List -->
     <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
         @forelse($banners as $banner)
-            <div class="naoero-card bg-white border border-slate-200 overflow-hidden flex flex-col justify-between shadow-sm hover:shadow-md transition-all">
+            <div data-row
+                 data-text="{{ mb_strtolower(implode(' ', [$banner->page_name, $banner->page_key, $banner->page_route, $banner->banner_heading, $banner->banner_description, $banner->banner_badge_text, $banner->banner_button_text])) }}"
+                 data-status="{{ $banner->is_active ? 'active' : 'inactive' }}"
+                 data-phone="{{ $banner->banner_image_mobile ? '1' : '0' }}"
+                 data-button="{{ $banner->banner_button_text ? '1' : '0' }}"
+                 class="naoero-card bg-white border border-slate-200 overflow-hidden flex flex-col justify-between shadow-sm hover:shadow-md transition-all">
                 <div>
                     <!-- Banner Image with Overlay Preview -->
                     <div class="relative h-44 bg-navy-950 overflow-hidden group">
-                        <img src="{{ $banner->banner_image_url }}" 
+                        <img src="{{ $banner->banner_image_url }}" loading="lazy" decoding="async" 
                              alt="{{ $banner->page_name }}" 
                              class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300">
                         <div class="absolute inset-0 bg-gradient-to-t from-navy-950/90 via-navy-950/40 to-transparent"></div>
@@ -208,10 +218,45 @@
         @endforelse
     </div>
 
-    <!-- Pagination -->
-    <div class="mt-6">
-        {{ $banners->links() }}
-    </div>
+    <p x-show="total > 0 && shown === 0" x-cloak class="p-8 text-center bg-white rounded-2xl border border-slate-200 text-sm text-slate-500 font-bold">No banner matches these filters.</p>
 
 </div>
 @endsection
+
+@push('scripts')
+<script>
+function bannersFilter(initialQ, initialStatus) {
+    return {
+        q: initialQ || '', status: initialStatus || 'all', pictures: 'all', button: 'all',
+        shown: 0, total: 0,
+        get filtered() { return this.q !== '' || this.status !== 'all' || this.pictures !== 'all' || this.button !== 'all'; },
+        init() {
+            this.total = this.$root.querySelectorAll('[data-row]').length;
+            this.apply();
+            window.addEventListener('keydown', (e) => {
+                if (e.key === '/' && !/input|textarea|select/i.test(document.activeElement?.tagName ?? '')) { e.preventDefault(); this.$refs.search.focus(); }
+            });
+        },
+        reset() { this.q = ''; this.status = 'all'; this.pictures = 'all'; this.button = 'all'; this.apply(); },
+        apply() {
+            const words = this.q.trim().toLowerCase().split(/\s+/).filter(Boolean);
+            let shown = 0;
+            this.$root.querySelectorAll('[data-row]').forEach((card) => {
+                const d = card.dataset;
+                const ok = words.every((w) => d.text.includes(w))
+                    && (this.status === 'all' || d.status === this.status)
+                    && (this.pictures === 'all' || (this.pictures === 'phone' ? d.phone === '1' : d.phone === '0'))
+                    && (this.button === 'all' || (this.button === 'yes' ? d.button === '1' : d.button === '0'));
+                card.classList.toggle('hidden', !ok);
+                if (ok) shown++;
+            });
+            this.shown = shown;
+            const url = new URL(window.location.href);
+            this.q ? url.searchParams.set('search', this.q) : url.searchParams.delete('search');
+            this.status !== 'all' ? url.searchParams.set('status', this.status) : url.searchParams.delete('status');
+            history.replaceState(null, '', url);
+        },
+    };
+}
+</script>
+@endpush

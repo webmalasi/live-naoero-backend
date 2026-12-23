@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Services\Content\CleansAdminText;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -9,6 +10,7 @@ use Illuminate\Support\Str;
 
 class SpecialOffer extends Model
 {
+    use CleansAdminText;
     use HasFactory;
 
     protected $fillable = [
@@ -22,6 +24,13 @@ class SpecialOffer extends Model
         'description',
         'terms',
         'image',
+        'gallery',
+        'caption',
+        'hashtags',
+        'location',
+        'posted_at',
+        'button_label',
+        'button_url',
         'valid_from',
         'valid_until',
         'is_active',
@@ -30,6 +39,8 @@ class SpecialOffer extends Model
 
     protected $casts = [
         'price' => 'decimal:2',
+        'gallery' => 'array',
+        'posted_at' => 'date',
         'valid_from' => 'date',
         'valid_until' => 'date',
         'is_active' => 'boolean',
@@ -38,6 +49,7 @@ class SpecialOffer extends Model
 
     protected $appends = [
         'image_url',
+        'images',
         'formatted_price',
     ];
 
@@ -80,6 +92,29 @@ class SpecialOffer extends Model
         return asset('storage/'.ltrim($this->image, '/'));
     }
 
+    /**
+     * Every picture of the post, in order (the first is the cover): the
+     * gallery, else the single picture of an older offer.
+     *
+     * @return list<string>
+     */
+    public function getImagesAttribute(): array
+    {
+        $paths = array_values(array_filter($this->gallery ?: [$this->image], fn ($path) => is_string($path) && $path !== ''));
+
+        return array_map(fn (string $path) => self::pictureUrl($path), $paths);
+    }
+
+    /** The address of a stored picture (a path on the public disk) or of a picture elsewhere. */
+    public static function pictureUrl(string $path): string
+    {
+        if (Str::startsWith($path, ['http://', 'https://', '//'])) {
+            return $path;
+        }
+
+        return asset('storage/'.ltrim(Str::after($path, '/storage/'), '/'));
+    }
+
     public function getFormattedPriceAttribute(): ?string
     {
         if ($this->price === null) {
@@ -87,5 +122,18 @@ class SpecialOffer extends Model
         }
 
         return "{$this->currency} $".number_format($this->price, 0);
+    }
+
+    /**
+     * Fields the website and the app show as plain words or marked text.
+     *
+     * @return array{plain?: list<string>, marks?: list<string>}
+     */
+    protected function adminTextFields(): array
+    {
+        return [
+            'plain' => ['badge', 'description'],
+            'marks' => ['caption', 'terms'],
+        ];
     }
 }

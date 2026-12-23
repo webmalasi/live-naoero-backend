@@ -124,15 +124,15 @@
                 <div class="w-8 h-8 rounded-xl bg-navy-50 text-navy font-black text-xs flex items-center justify-center">2</div>
                 <div>
                     <h2 class="text-sm font-extrabold text-navy uppercase tracking-wider">Comprehensive Answer</h2>
-                    <p class="text-xs text-ink-muted">Format the answer with rich text, bullet points, links, and guidance notes.</p>
+                    <p class="text-xs text-ink-muted">Bold, lists and links show on the website and in the app as you see them here.</p>
                 </div>
             </div>
 
             <div>
-                <textarea name="answer" 
-                          rows="8" 
-                          required
-                          class="wysiwyg-editor w-full px-3.5 py-2.5 text-sm rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-accent/40 focus:border-accent font-sans">{{ old('answer', $faq->answer) }}</textarea>
+                <div x-data="{ answer: @js(old('answer', $faq->answer) ?? '') }">
+                    <div x-rich="answer"></div>
+                    <input type="hidden" name="answer" :value="answer">
+                </div>
             </div>
         </div>
 
@@ -174,3 +174,8 @@
 
 </div>
 @endsection
+
+@push('scripts')
+{{-- The same editor as Website & App Pages: it stores the marked text the website and the app draw. --}}
+@include('admin.content_pages._rich_editor')
+@endpush

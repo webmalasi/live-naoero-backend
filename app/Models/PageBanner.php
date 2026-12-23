@@ -2,12 +2,15 @@
 
 namespace App\Models;
 
+use App\Services\Content\CleansAdminText;
+use App\Services\Content\DestinationBanners;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 
 class PageBanner extends Model
 {
+    use CleansAdminText;
     use HasFactory;
 
     protected $fillable = [
@@ -16,6 +19,8 @@ class PageBanner extends Model
         'page_route',
         'banner_badge_text',
         'banner_image',
+        'banner_image_tablet',
+        'banner_image_mobile',
         'banner_heading',
         'banner_description',
         'banner_button_text',
@@ -30,6 +35,12 @@ class PageBanner extends Model
         'sort_order' => 'integer',
         'metadata' => 'array',
     ];
+
+    protected static function booted(): void
+    {
+        // A destination page's banner is also the destination's own banner (see DestinationBanners).
+        static::saved(fn (PageBanner $banner) => DestinationBanners::fromBanner($banner));
+    }
 
     /**
      * Scope for active banners.
@@ -63,6 +74,27 @@ class PageBanner extends Model
         return url($this->banner_image);
     }
 
+    /** The tablet picture's full address, or null when tablets show the main picture. */
+    public function getBannerImageTabletUrlAttribute(): ?string
+    {
+        return static::imageUrl($this->banner_image_tablet);
+    }
+
+    /** The phone picture's full address, or null when phones show the main picture. */
+    public function getBannerImageMobileUrlAttribute(): ?string
+    {
+        return static::imageUrl($this->banner_image_mobile);
+    }
+
+    public static function imageUrl(?string $path): ?string
+    {
+        if ($path === null || trim($path) === '') {
+            return null;
+        }
+
+        return str_starts_with($path, 'http://') || str_starts_with($path, 'https://') ? $path : url($path);
+    }
+
     /**
      * Retrieve active banner for a specific page key or route.
      */
@@ -78,5 +110,17 @@ class PageBanner extends Model
                   ->orWhere('page_route', '/' . ltrim($key, '/'));
             })
             ->first();
+    }
+
+    /**
+     * Fields the website and the app show as plain words or marked text.
+     *
+     * @return array{plain?: list<string>, marks?: list<string>}
+     */
+    protected function adminTextFields(): array
+    {
+        return [
+            'plain' => ['banner_heading', 'banner_description', 'banner_badge_text', 'banner_button_text'],
+        ];
     }
 }

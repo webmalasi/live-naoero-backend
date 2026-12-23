@@ -34,7 +34,7 @@
             </svg>
             <span>Agency Resources Page Header & Introduction</span>
         </h3>
-        <form method="POST" action="{{ route('admin.agency-resources.update-headings') }}" class="space-y-4">
+        <form method="POST" action="{{ route('admin.agency-resources.update-headings') }}" enctype="multipart/form-data" class="space-y-4">
             @csrf
             <div>
                 <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1">Page Title Heading</label>
@@ -42,11 +42,33 @@
             </div>
             <div>
                 <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1">Introduction & GDS Ticketing Text</label>
-                <textarea name="agency_resources_intro" rows="3" class="w-full px-3.5 py-2 text-sm rounded-xl border border-slate-200 focus:ring-2 focus:ring-navy">{{ old('agency_resources_intro', $intro) }}</textarea>
+                <textarea data-no-editor="true" name="agency_resources_intro" rows="3" class="w-full px-3.5 py-2 text-sm rounded-xl border border-slate-200 focus:ring-2 focus:ring-navy">{{ old('agency_resources_intro', $intro) }}</textarea>
+            </div>
+            <div>
+                <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1">Picture Beside the Introduction</label>
+                <div class="flex flex-col sm:flex-row gap-4 items-start">
+                    <div class="w-full sm:w-56 shrink-0 overflow-hidden rounded-2xl border border-slate-200 bg-slate-50 aspect-[16/10] flex items-center justify-center">
+                        @if($image)
+                            <img src="{{ url($image) }}" alt="Current picture" class="w-full h-full object-cover">
+                        @else
+                            <span class="px-3 text-center text-[11px] font-semibold text-slate-500">The website's own picture (navy binders, shield and scales) is shown.</span>
+                        @endif
+                    </div>
+                    <div class="space-y-2 text-xs text-slate-600">
+                        <input type="file" name="agency_resources_image_file" accept="image/png,image/jpeg,image/webp" class="block w-full text-xs file:mr-3 file:px-3 file:py-1.5 file:rounded-lg file:border-0 file:bg-navy file:text-white file:font-bold">
+                        <p>Landscape works best, about <strong>1600 × 1000 px</strong> (16:10). JPG, PNG or WebP, up to 5 MB. It shows in a rounded box on the right of the introduction.</p>
+                        @if($image)
+                            <label class="inline-flex items-center gap-2 font-semibold text-red-700">
+                                <input type="checkbox" name="remove_agency_resources_image" value="1" class="rounded border-slate-300">
+                                Remove and use the website's own picture
+                            </label>
+                        @endif
+                    </div>
+                </div>
             </div>
             <div class="flex justify-end">
                 <button type="submit" class="px-4 py-2 text-xs font-bold text-navy bg-accent hover:bg-accent-hover rounded-xl shadow transition-all">
-                    Save Header Text
+                    Save Header Text &amp; Picture
                 </button>
             </div>
         </form>

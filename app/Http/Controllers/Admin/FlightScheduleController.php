@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use App\Models\ActivityLog;
 use App\Models\FlightSchedule;
+use App\Services\Content\FlightTimetable;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -69,6 +70,7 @@ class FlightScheduleController extends Controller
             'effective_until' => ['nullable', 'date'],
             'notes' => ['nullable', 'string'],
             'alert_notice' => ['nullable', 'string'],
+            'timetable' => ['nullable', 'json'],
             'is_active' => ['nullable', 'boolean'],
             'sort_order' => ['nullable', 'integer'],
         ]);
@@ -88,6 +90,7 @@ class FlightScheduleController extends Controller
             'effective_until' => $validated['effective_until'] ?? null,
             'notes' => $validated['notes'] ?? null,
             'alert_notice' => $validated['alert_notice'] ?? null,
+            'timetable' => FlightTimetable::clean($validated['timetable'] ?? null),
             'is_active' => $request->boolean('is_active', true),
             'sort_order' => (int) ($validated['sort_order'] ?? 0),
         ]);
@@ -113,6 +116,20 @@ class FlightScheduleController extends Controller
     }
 
     /**
+     * Flight Network > Flight Schedule: the editor of the schedule the website shows first.
+     */
+    public function current(): View|RedirectResponse
+    {
+        $schedule = FlightSchedule::active()->ordered()->first() ?? FlightSchedule::query()->ordered()->first();
+
+        if ($schedule === null) {
+            return redirect()->route('admin.schedules.create');
+        }
+
+        return view('admin.schedules.edit', ['schedule' => $schedule, 'isCurrent' => true]);
+    }
+
+    /**
      * Update the specified flight schedule in storage.
      */
     public function update(Request $request, FlightSchedule $schedule): RedirectResponse
@@ -127,6 +144,7 @@ class FlightScheduleController extends Controller
             'effective_until' => ['nullable', 'date'],
             'notes' => ['nullable', 'string'],
             'alert_notice' => ['nullable', 'string'],
+            'timetable' => ['nullable', 'json'],
             'is_active' => ['nullable', 'boolean'],
             'sort_order' => ['nullable', 'integer'],
         ]);
@@ -137,6 +155,13 @@ class FlightScheduleController extends Controller
                 Storage::disk('public')->delete($filePath);
             }
             $filePath = $request->file('file')->store('schedules', 'public');
+            // A link would win over the file, so the new upload replaces it.
+            $validated['file_url'] = null;
+        }
+
+        // The timetable editor sends the whole timetable; a form without it keeps the one saved.
+        if ($request->has('timetable')) {
+            $schedule->timetable = FlightTimetable::clean($validated['timetable'] ?? null);
         }
 
         $schedule->update([
@@ -161,7 +186,7 @@ class FlightScheduleController extends Controller
         );
 
         return redirect()
-            ->route('admin.schedules.index')
+            ->route($request->input('return_to') === 'current' ? 'admin.schedules.current' : 'admin.schedules.index')
             ->with('success', "Flight schedule '{$schedule->title}' updated successfully.");
     }
 

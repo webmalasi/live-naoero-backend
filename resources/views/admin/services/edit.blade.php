@@ -98,7 +98,7 @@
                     <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">
                         Service Description <span class="text-rose-500">*</span>
                     </label>
-                    <textarea name="description" 
+                    <textarea data-no-editor="true" name="description" 
                               rows="4" 
                               required 
                               class="wysiwyg-editor w-full px-3.5 py-2.5 text-sm rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-accent/40">{{ old('description', $service->description) }}</textarea>

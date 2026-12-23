@@ -2,6 +2,8 @@
 
 namespace App\Models;
 
+use App\Services\Content\CleansAdminText;
+use App\Services\Content\DestinationBanners;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -9,6 +11,7 @@ use Illuminate\Support\Str;
 
 class Destination extends Model
 {
+    use CleansAdminText;
     use HasFactory;
 
     protected $fillable = [
@@ -66,6 +69,9 @@ class Destination extends Model
                 $destination->slug = Str::slug($destination->slug);
             }
         });
+
+        static::saved(fn (Destination $destination) => DestinationBanners::fromDestination($destination));
+        static::deleted(fn (Destination $destination) => DestinationBanners::forget($destination));
     }
 
     /**
@@ -130,5 +136,17 @@ class Destination extends Model
         }
 
         return asset('storage/'.ltrim($path, '/'));
+    }
+
+    /**
+     * Fields the website and the app show as plain words or marked text.
+     *
+     * @return array{plain?: list<string>, marks?: list<string>}
+     */
+    protected function adminTextFields(): array
+    {
+        return [
+            'plain' => ['short_description', 'quote', 'banner_text', 'why_visit.*.description', 'things_to_do.*.description', 'stays.*.description'],
+        ];
     }
 }

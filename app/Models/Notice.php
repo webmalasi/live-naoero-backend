@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Services\Content\CleansAdminText;
 use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -9,6 +10,7 @@ use Illuminate\Database\Eloquent\Model;
 
 class Notice extends Model
 {
+    use CleansAdminText;
     use HasFactory;
 
     protected $fillable = [
@@ -17,6 +19,7 @@ class Notice extends Model
         'message',
         'link',
         'type',
+        'pages',
         'is_active',
         'duration_hours',
         'starts_at',
@@ -30,6 +33,19 @@ class Notice extends Model
         'starts_at' => 'datetime',
         'expires_at' => 'datetime',
         'priority' => 'integer',
+        'pages' => 'array',
+    ];
+
+    /**
+     * Where a ticker can run. "all" is every page of the website (and the
+     * app's home screen); the others are single pages.
+     *
+     * @var array<string, string>
+     */
+    public const PAGES = [
+        'all' => 'Every page',
+        'home' => 'Homepage',
+        'flight-schedule' => 'Flight Schedule page',
     ];
 
     protected static function booted(): void
@@ -59,6 +75,38 @@ class Notice extends Model
                 $q->whereNull('expires_at')
                   ->orWhere('expires_at', '>=', $now);
             });
+    }
+
+    /**
+     * Notices that run on the given page: those set to every page, plus
+     * those chosen for that page.
+     */
+    public function scopeShownOn(Builder $query, ?string $page): Builder
+    {
+        return $query->where(function (Builder $q) use ($page) {
+            $q->whereNull('pages')->orWhereJsonContains('pages', 'all');
+            if ($page !== null && $page !== 'all') {
+                $q->orWhereJsonContains('pages', $page);
+            }
+        });
+    }
+
+    /**
+     * The pages this notice runs on; none chosen means every page.
+     *
+     * @return list<string>
+     */
+    public function pageKeys(): array
+    {
+        $pages = array_values(array_intersect(array_keys(self::PAGES), (array) ($this->pages ?? [])));
+
+        return $pages ?: ['all'];
+    }
+
+    /** "Homepage, Flight Schedule page" for the admin lists. */
+    public function getPagesTextAttribute(): string
+    {
+        return implode(', ', array_map(fn (string $key) => self::PAGES[$key], $this->pageKeys()));
     }
 
     /**
@@ -215,7 +263,20 @@ class Notice extends Model
             'warning' => 'bg-amber-100 text-amber-900 border-amber-300',
             'alert', 'danger' => 'bg-rose-100 text-rose-900 border-rose-300',
             'success' => 'bg-emerald-100 text-emerald-900 border-emerald-300',
+            'festive' => 'bg-purple-100 text-purple-900 border-purple-300',
             default => 'bg-blue-100 text-blue-900 border-blue-300',
         };
+    }
+
+    /**
+     * Fields the website and the app show as plain words or marked text.
+     *
+     * @return array{plain?: list<string>, marks?: list<string>}
+     */
+    protected function adminTextFields(): array
+    {
+        return [
+            'plain' => ['message'],
+        ];
     }
 }

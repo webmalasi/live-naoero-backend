@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use App\Models\ActivityLog;
 use App\Services\Auth\AccountDeletion;
+use App\Services\Guests\GuestCheckouts;
 use App\Services\Shop\GiftCardIssuer;
 use App\Services\Support\Js;
 use Carbon\CarbonImmutable;
@@ -38,7 +39,8 @@ class CustomerController extends Controller
     public function index(Request $request): View|StreamedResponse
     {
         $this->allow($request);
-        $query = DB::table('customers as c')
+        // Guest checkouts (status "guest") are not accounts: their bookings are under Flight bookings.
+        $query = DB::table('customers as c')->where('c.status', '<>', GuestCheckouts::STATUS)
             ->select('c.*')
             ->selectSub(DB::table('customer_phones')->whereColumn('customer_id', 'c.id')->orderBy('position')->limit(1)->selectRaw('coalesce(e164, phone_number)'), 'phone')
             ->selectSub(DB::table('bookings')->whereColumn('customer_id', 'c.id')->selectRaw('count(*)'), 'bookings_count')
@@ -100,11 +102,11 @@ class CustomerController extends Controller
         return view('admin.customers.index', [
             'customers' => $query->paginate(25)->withQueryString(),
             'stats' => [
-                'total' => DB::table('customers')->count(),
+                'total' => DB::table('customers')->where('status', '<>', GuestCheckouts::STATUS)->count(),
                 'active' => DB::table('customers')->where('status', 'active')->count(),
-                'new30' => DB::table('customers')->where('created_at', '>=', self::since(30))->count(),
+                'new30' => DB::table('customers')->where('status', '<>', GuestCheckouts::STATUS)->where('created_at', '>=', self::since(30))->count(),
                 'active7' => DB::table('customers')->where('last_login_at', '>=', self::since(7))->count(),
-                'booked' => DB::table('bookings')->distinct()->count('customer_id'),
+                'booked' => DB::table('bookings')->whereIn('customer_id', DB::table('customers')->where('status', '<>', GuestCheckouts::STATUS)->select('id'))->distinct()->count('customer_id'),
                 'shoppers' => DB::table('shop_orders')->whereIn('status', ['paid', 'partially_refunded', 'refunded'])->distinct()->count('customer_id'),
                 'removal' => DB::table('account_deletion_requests')->where('status', 'pending')->count(),
                 'disabled' => DB::table('customers')->where('status', 'disabled')->count(),

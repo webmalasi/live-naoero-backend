@@ -115,6 +115,23 @@
                 </table>
             </div>
 
+            @if ($paymentPageLogs->isNotEmpty())
+                <div class="naoero-card overflow-hidden border border-rose-200" id="payment-page-problems">
+                    <div class="px-5 py-3 border-b border-slate-100 flex items-center justify-between">
+                        <span class="font-extrabold text-rose-700 text-sm">Payment page problems in the app ({{ $paymentPageLogs->count() }})</span>
+                        <a href="{{ route('admin.system-logs.index', ['tab' => 'payments', 'search' => $b->pnr, 'source' => 'all']) }}" class="text-[11px] font-bold text-navy hover:underline">Whole payment trail →</a>
+                    </div>
+                    <div class="overflow-x-auto">
+                        <table class="min-w-full text-xs">
+                            <thead class="bg-slate-50 text-[10px] uppercase tracking-wider text-slate-500"><tr><th class="px-4 py-2 text-left">Phone time</th><th class="px-4 py-2 text-left">What happened</th><th class="px-4 py-2 text-left">Address &amp; error</th><th class="px-4 py-2 text-left">Payment</th><th class="px-4 py-2 text-left">Device</th></tr></thead>
+                            <tbody class="divide-y divide-slate-100">
+                                @include('admin.system_logs._payment_rows', ['rows' => $paymentPageLogs, 'showCustomer' => false, 'when' => fn ($v) => $v ? \Carbon\Carbon::parse($v)->timezone(config('app.timezone'))->format('j M, H:i:s') : '—'])
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            @endif
+
             @if ($cancellations->isNotEmpty())
                 @php
                     $cancelTag = ['done' => 'success', 'failed' => 'failed', 'pending' => 'pending', 'unknown' => 'warning'];
@@ -144,8 +161,15 @@
         <div class="space-y-5">
             <div class="naoero-card p-5 space-y-1">
                 <h2 class="font-extrabold text-navy text-sm mb-2">Customer</h2>
-                <a href="{{ route('admin.customers.show', $b->customer_id) }}" class="font-bold text-navy underline">{{ trim($b->first_name.' '.$b->last_name) ?: $b->zenith_login }}</a>
-                <div class="text-xs text-slate-500">@include('admin.customers._identity', ['email' => $b->customer_main_email ?? null, 'login' => $b->zenith_login])</div>
+                @if (($b->customer_status ?? null) === 'guest')
+                    <div class="font-bold text-navy">{{ trim($b->first_name.' '.$b->last_name) ?: 'Guest' }}</div>
+                    <div class="text-xs"><span class="inline-block rounded-full bg-amber-50 text-amber-800 text-[10px] font-bold px-2 py-0.5">Guest checkout, no account</span></div>
+                    @if ($b->guest_email)<div class="text-xs text-slate-500"><a href="mailto:{{ $b->guest_email }}" class="hover:underline">{{ $b->guest_email }}</a></div>@endif
+                    <div class="text-[11px] text-slate-400">{{ $b->guest_platform ? 'From the '.$b->guest_platform : '' }}{{ $b->guest_ip ? ' · IP '.$b->guest_ip : '' }}</div>
+                @else
+                    <a href="{{ route('admin.customers.show', $b->customer_id) }}" class="font-bold text-navy underline">{{ trim($b->first_name.' '.$b->last_name) ?: $b->zenith_login }}</a>
+                    <div class="text-xs text-slate-500">@include('admin.customers._identity', ['email' => $b->customer_main_email ?? null, 'login' => $b->zenith_login])</div>
+                @endif
                 @if ($b->contact_phone)
                     <div class="pt-2 text-xs"><div class="text-[10px] font-bold uppercase text-slate-400">Contact mobile (on the ticket)</div><a href="tel:{{ $b->contact_phone }}" class="text-navy hover:underline">{{ \App\Services\Support\Phones::display($b->contact_phone) }}</a></div>
                 @endif

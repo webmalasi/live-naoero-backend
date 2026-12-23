@@ -64,8 +64,9 @@ class TravelInfoApiController extends Controller
 
         return response()->json([
             'success' => true,
-            'heading' => 'Travel Information',
-            'subheading' => 'Your Journey with Naoero Airlines. No matter your destination or reason for travel, our goal is to get you there safely, quickly, and comfortably',
+            // The page's banner (Frontend Page Banners, "travel-info") sets the title and line at the top.
+            'heading' => $banner?->banner_heading ?: 'Travel Information',
+            'subheading' => $banner?->banner_description ?: 'Your Journey with Naoero Airlines. No matter your destination or reason for travel, our goal is to get you there safely, quickly, and comfortably',
             'banner' => $banner ? [
                 'heading' => $banner->banner_heading,
                 'subheading' => $banner->banner_badge_text,

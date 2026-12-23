@@ -155,6 +155,10 @@
                     "link_url": "#"
                 },
                 {
+                    "title": "Track Freight",
+                    "link_url": "https://nauruair.margo.aero/MargoAWB/awb/tracking/mainPage"
+                },
+                {
                     "title": "Corporate Login",
                     "link_url": "/corporate-login"
                 }

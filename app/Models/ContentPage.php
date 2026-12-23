@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Services\Content\CleansAdminText;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -14,6 +15,8 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  */
 class ContentPage extends Model
 {
+    use CleansAdminText;
+
     public const GROUPS = [
         'pages' => 'Pages',
         'travel-info' => 'Travel Info',
@@ -64,5 +67,17 @@ class ContentPage extends Model
     public function scopeOrdered(Builder $query): Builder
     {
         return $query->orderBy('group')->orderBy('sort_order')->orderBy('title');
+    }
+
+    /**
+     * Fields the website and the app show as plain words or marked text.
+     *
+     * @return array{plain?: list<string>, marks?: list<string>}
+     */
+    protected function adminTextFields(): array
+    {
+        return [
+            'plain' => ['summary', 'seo_description'],
+        ];
     }
 }

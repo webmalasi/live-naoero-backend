@@ -6,6 +6,7 @@ use App\Http\Controllers\Admin\AgencyResourceController;
 use App\Http\Controllers\Admin\AirlineServiceController;
 use App\Http\Controllers\Admin\CareerController;
 use App\Http\Controllers\Admin\ContentPageController;
+use App\Http\Controllers\Admin\CustomerAnnouncementController;
 use App\Http\Controllers\Admin\CustomerController;
 use App\Http\Controllers\Admin\DashboardController;
 use App\Http\Controllers\Admin\DestinationController;
@@ -15,6 +16,7 @@ use App\Http\Controllers\Admin\FleetController;
 use App\Http\Controllers\Admin\FlightBookingController;
 use App\Http\Controllers\Admin\FlightScheduleController;
 use App\Http\Controllers\Admin\GalleryController;
+use App\Http\Controllers\Admin\GuestVisitController;
 use App\Http\Controllers\Admin\InquiryController;
 use App\Http\Controllers\Admin\InventoryController;
 use App\Http\Controllers\Admin\JobApplicationController;
@@ -75,6 +77,12 @@ Route::prefix('admin')
     ->name('admin.')
     ->middleware(['auth', EnsureUserIsActive::class, EnforceAdminPermission::class, EmbeddedAdmin::class])
     ->group(function () {
+        // Guest visits: every hit on the website's /return-main (read only)
+        Route::get('/guest-visits', [GuestVisitController::class, 'index'])->name('guest-visits.index');
+        Route::get('/guest-visits/lookups', [GuestVisitController::class, 'lookups'])->name('guest-visits.lookups');
+        Route::get('/guest-visits/export', [GuestVisitController::class, 'export'])->name('guest-visits.export');
+        Route::get('/guest-visits/{visit}', [GuestVisitController::class, 'show'])->where('visit', '[0-9]{1,18}')->name('guest-visits.show');
+
         // Dashboard
         Route::get('/dashboard', [DashboardController::class, 'index'])->name('dashboard');
 
@@ -90,6 +98,7 @@ Route::prefix('admin')
 
         // Page Banners & Hero Images
         Route::patch('/banners/{banner}/toggle-active', [PageBannerController::class, 'toggleActive'])->name('banners.toggle-active');
+        Route::get('/banners/destinations/{destination}/edit', [PageBannerController::class, 'editDestination'])->name('banners.destination.edit');
         Route::resource('banners', PageBannerController::class)->parameters(['banners' => 'banner']);
 
         // Airline Services & Offerings
@@ -136,6 +145,7 @@ Route::prefix('admin')
         Route::delete('/job-applications/{application}', [JobApplicationController::class, 'destroy'])->name('job-applications.destroy');
 
         // Special Flight Deals & Offers
+        Route::post('/specials/upload-image', [SpecialOfferController::class, 'uploadImage'])->name('specials.upload-image');
         Route::resource('specials', SpecialOfferController::class);
 
         // FAQs
@@ -188,12 +198,14 @@ Route::prefix('admin')
         Route::get('/content-pages/lists/{key}', [ContentPageController::class, 'listPage'])->name('content-pages.list');
         Route::get('/content-pages/feed-entries', [ContentPageController::class, 'feedEntries'])->name('content-pages.feed-entries');
         Route::post('/content-pages/upload-image', [ContentPageController::class, 'uploadImage'])->name('content-pages.upload-image');
+        Route::post('/content-pages/upload-pdf', [ContentPageController::class, 'uploadPdf'])->name('content-pages.upload-pdf');
         Route::patch('/content-pages/{contentPage}/toggle-published', [ContentPageController::class, 'togglePublished'])->name('content-pages.toggle-published');
         Route::post('/content-pages/{contentPage}/revisions/{revision}/restore', [ContentPageController::class, 'restore'])->name('content-pages.restore');
         Route::resource('content-pages', ContentPageController::class)->parameters(['content-pages' => 'contentPage'])->only(['index', 'create', 'store', 'edit', 'update']);
 
         // Flight Schedules & Timetables
         Route::patch('/schedules/{schedule}/toggle-active', [FlightScheduleController::class, 'toggleActive'])->name('schedules.toggle-active');
+        Route::get('/schedules/current', [FlightScheduleController::class, 'current'])->name('schedules.current');
         Route::resource('schedules', FlightScheduleController::class)->except(['show']);
 
         // Media & Photo Gallery
@@ -212,6 +224,10 @@ Route::prefix('admin')
         Route::patch('/notices/{notice}/toggle-active', [NoticeController::class, 'toggleActive'])->name('notices.toggle-active');
         Route::patch('/notices/{notice}/extend-time', [NoticeController::class, 'extendTime'])->name('notices.extend-time');
         Route::resource('notices', NoticeController::class)->except(['show']);
+
+        // Customer Notifications: general notifications to every customer's inbox and phone
+        Route::patch('/announcements/{announcement}/toggle', [CustomerAnnouncementController::class, 'toggle'])->whereNumber('announcement')->name('announcements.toggle');
+        Route::resource('announcements', CustomerAnnouncementController::class)->except(['show'])->whereNumber('announcement');
 
         // Shop Merchandise & Gift Cards Management
         Route::get('/shop/orders', [ShopProductController::class, 'orders'])->name('shop.orders');

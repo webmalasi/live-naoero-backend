@@ -13,9 +13,13 @@ class NoticeApiController extends Controller
     /**
      * Get active header notice bar data for frontend ticker (NoticeBar.jsx).
      *
-     * GET /api/notice-bar
+     * GET /api/notice-bar?page=home
+     *
+     * page: "home" or "flight-schedule" adds the tickers chosen for that
+     * page to those that run on every page. Without it, only the tickers
+     * for every page are listed.
      */
-    public function noticeBar(): JsonResponse
+    public function noticeBar(Request $request): JsonResponse
     {
         // Check global master switch
         $masterSetting = SiteSetting::where('key', 'notice_bar_enabled')->first();
@@ -32,8 +36,10 @@ class NoticeApiController extends Controller
             ]);
         }
 
+        $page = $request->query('page');
         $activeNotices = Notice::query()
             ->active()
+            ->shownOn(is_string($page) && array_key_exists($page, Notice::PAGES) ? $page : null)
             ->ordered()
             ->get();
 
@@ -151,6 +157,7 @@ class NoticeApiController extends Controller
             'message' => $notice->message,
             'link' => $notice->link,
             'type' => $notice->type,
+            'pages' => $notice->pageKeys(),
             'durationHours' => $notice->duration_hours,
             'duration_hours' => $notice->duration_hours,
             'startsAt' => $notice->starts_at ? $notice->starts_at->toIso8601String() : null,

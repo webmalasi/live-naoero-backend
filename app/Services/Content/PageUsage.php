@@ -25,10 +25,11 @@ class PageUsage
         'admin.agencies' => ['agency-contacts'],
         'admin.travel-info' => ['check-in-times', 'dangerous-goods'],
         'admin.legal-documents' => ['terms-of-use', 'conditions-of-carriage'],
+        'admin.services' => ['services'],
     ];
 
     /** Other admin screens that are part of "Website & App Pages" (their lists show on pages without a live-list section). */
-    public const OTHER_SCREENS = ['admin.services', 'admin.gallery', 'admin.testimonials', 'admin.agency-resources'];
+    public const OTHER_SCREENS = ['admin.gallery', 'admin.testimonials', 'admin.agency-resources'];
 
     /**
      * Lists a page shows that are not a live-list section of it: page slug → [label, manage route, add route].
@@ -49,7 +50,6 @@ class PageUsage
      * They sit in the pages overview next to the other pages.
      */
     public const LIST_PAGES = [
-        'services' => ['Services', '/services', 'Passenger, Cargo, Charter and ACMI service cards', ['services']],
         'gallery' => ['Gallery', '/gallery', 'Photos and videos', ['gallery']],
         'faqs' => ['FAQs', '/travel-info/faqs', 'Questions and answers', ['faqs']],
         'agency-resources' => ['Agency Resources', '/agency-resources', 'Documents and policies for travel agents', ['agency-resources']],
@@ -61,31 +61,32 @@ class PageUsage
     /**
      * The website's header menu, so the pages overview reads like the site: heading → pages.
      * ['page', slug, label] is a page edited section by section; ['list', key, label] a page made of a list;
-     * a plain string starts a sub-heading.
+     * ['destinations'] is one page per destination (/destinations/{slug}); a plain string starts a sub-heading.
      */
     public const MENU = [
         'About Us' => [
             ['page', 'about-new', 'About Us'], ['page', 'blog', 'Blog'], ['page', 'career', 'Careers'], ['list', 'gallery', 'Gallery'],
             ['page', 'news-hub', 'News Hub'], ['page', 'our-team', 'Our Team'], ['page', 'our-fleet', 'Our Fleet'],
-            ['list', 'legal', 'Privacy Policy'], ['page', 'specials', 'Specials'], ['page', 'terms-of-use', 'Terms of Use'],
+            ['list', 'legal', 'Privacy Policy'], ['page', 'social-media', 'Social Media'], ['page', 'specials', 'Specials'], ['page', 'pre-purchased-additional-baggage', 'Pre-Purchased Additional Baggage'], ['page', 'terms-of-use', 'Terms of Use'],
         ],
         'Agents' => [['page', 'palm-employers', 'PALM Employers'], ['page', 'travel-agency-contacts', 'Travel Agency Contacts'], ['list', 'agency-resources', 'Agency Resources']],
-        'Destinations' => [['page', 'destinations', 'Destinations (and each destination)']],
+        'Destinations' => [['page', 'destinations', 'Destinations'], 'Each destination', ['destinations']],
         'Freight' => [['page', 'freight', 'Freight'], ['page', 'freight-packaging', 'Freight Packaging']],
         'Services' => [
-            ['list', 'services', 'Services'], ['page', 'charter', 'Charters'], ['page', 'freight', 'Freight'],
-            ['page', 'group-bookings', 'Group Bookings'], ['page', 'on-board', 'On Board'], ['page', 'contact-us', 'Contact'],
+            ['page', 'services', 'Services'], ['page', 'charter', 'Charters'], ['page', 'acmi', 'ACMI'], ['page', 'freight', 'Freight'], ['page', 'freight-packaging', 'Freight Packaging'],
+            ['page', 'group-bookings', 'Group Bookings'], ['page', 'on-board', 'On Board'], ['page', 'travel-classes', 'Travel Classes'], ['page', 'contact-us', 'Contact'],
         ],
         'Travel Info' => [
             ['list', 'travel-info', 'Travel Info'], ['page', 'flight-schedule', 'Flight Schedule'],
             'Before You Fly',
-            ['page', 'check-in-times', 'Check-in Times'], ['page', 'unaccompanied-minors', 'Unaccompanied Minors'], ['page', 'flying-while-pregnant', 'Flying While Pregnant'],
+            ['page', 'before-you-fly', 'Before You Fly (overview cards)'], ['page', 'check-in-times', 'Check-in Times'], ['page', 'unaccompanied-minors', 'Unaccompanied Minors'], ['page', 'flying-while-pregnant', 'Flying While Pregnant'],
             ['page', 'travelling-with-children', 'Travelling With Children'], ['page', 'mobility-assistance', 'Mobility Assistance'],
-            ['page', 'special-requests-and-assistance', 'Special Requests And Assistance'],
+            ['page', 'special-requests-and-assistance', 'Special Requests And Assistance'], ['page', 'visa-requirements', 'Visa Requirements'],
             'More travel info',
             ['page', 'baggage', 'Baggage'], ['page', 'additional-baggage', 'Additional Baggage'], ['page', 'dangerous-goods', 'Dangerous Goods'],
-            ['page', 'conditions-of-carriage', 'Conditions of Carriage'], ['list', 'faqs', 'FAQs'], ['page', 'contact-us', 'Contact Us'],
+            ['page', 'conditions-of-carriage', 'Conditions of Carriage'], ['list', 'faqs', 'FAQs'], ['page', 'contact-us', 'Contact Us'], ['page', 'feedback', 'Feedback'],
         ],
+        'Header & Footer' => [['page', 'header', 'Header menu (the menus above)'], ['page', 'footer', 'Footer'], ['page', 'not-found', 'Page not found (404)']],
     ];
 
     /** @return list<string> route patterns of every admin screen that is part of Website & App Pages */

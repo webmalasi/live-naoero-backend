@@ -60,10 +60,17 @@
                 <div>
                     <!-- Photo -->
                     <div class="relative h-56 bg-slate-100 overflow-hidden">
-                        <img src="{{ $person->photo_url_display }}" 
-                             alt="{{ $person->name }}" 
-                             class="w-full h-full object-cover"
-                             onerror="this.src='https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=800&q=80'">
+                        {{-- The person's own photo; their initials when there is none or it will not load. --}}
+                        <div class="absolute inset-0 flex items-center justify-center bg-navy/5 text-4xl font-extrabold text-navy/40" aria-hidden="true">
+                            {{ collect(preg_split('/\s+/', trim($person->name)))->filter()->map(fn ($w) => mb_substr($w, 0, 1))->take(2)->implode('') }}
+                        </div>
+                        @if($person->photo_url)
+                            <img src="{{ $person->photo_url }}"
+                                 alt="{{ $person->name }}"
+                                 loading="lazy"
+                                 class="relative w-full h-full object-cover object-top"
+                                 onerror="this.remove()">
+                        @endif
                         <div class="absolute top-2.5 right-2.5">
                             <span class="px-2 py-0.5 text-xs rounded-full font-bold shadow-sm {{ $person->is_active ? 'bg-emerald-500 text-white' : 'bg-rose-500 text-white' }}">
                                 {{ $person->is_active ? 'Active' : 'Inactive' }}

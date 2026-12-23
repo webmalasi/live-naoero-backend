@@ -32,13 +32,13 @@
         <div class="naoero-card p-4 border-l-4 border-rose-500 text-sm text-rose-800"><span class="font-bold">ZENITH_WEBHOOK_SECRET is not set on the server.</span> Posts are still saved and answered 200, but as unverified: none notifies a customer until it is set in <code>.env</code> (64 random characters, e.g. <code>openssl rand -hex 32</code>).</div>
     @endunless
 
-    <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-4" x-data="{ copied: null }">
+    <div class="grid grid-cols-1 md:grid-cols-2 2xl:grid-cols-4 gap-4" x-data="{ copied: null }">
         @foreach ($stats as $event => $s)
-            <div class="naoero-card p-4 space-y-3">
-                <div class="flex items-center justify-between">
-                    <div>
+            <div class="naoero-card p-4 space-y-3 min-w-0">
+                <div class="flex flex-wrap items-start justify-between gap-x-3 gap-y-1.5">
+                    <div class="min-w-0">
                         <div class="text-sm font-extrabold text-navy">{{ $labels[$event] }}</div>
-                        <div class="text-[11px] text-slate-400 font-mono">{{ $event }}</div>
+                        <div class="text-[11px] text-slate-400 font-mono break-all">{{ $event }}</div>
                     </div>
                     @if ($recent($s['last']))
                         @include('admin.sales._tag', ['tag' => 'success', 'text' => 'Receiving'])
@@ -52,11 +52,11 @@
                     <code class="flex-1 min-w-0 truncate text-[11px] bg-slate-50 border border-slate-200 rounded-lg px-2 py-1.5 text-slate-700" title="The webhook key is hidden; Copy gives the full address">{{ $configured ? $s['shown'] : $s['address'] }}</code>
                     <button type="button" @click="navigator.clipboard.writeText(@js($s['address'])); copied = @js($event); setTimeout(() => copied = null, 1500)" class="shrink-0 px-2.5 py-1.5 rounded-lg border border-slate-200 text-[11px] font-bold text-navy hover:bg-slate-50" x-text="copied === @js($event) ? 'Copied' : 'Copy'">Copy</button>
                 </div>
-                <div class="grid grid-cols-4 gap-2 text-center">
-                    <div class="rounded-lg bg-slate-50 py-1.5"><div class="text-lg font-extrabold text-navy">{{ $s['total'] }}</div><div class="text-[10px] uppercase tracking-wider text-slate-500">received</div></div>
-                    <div class="rounded-lg bg-slate-50 py-1.5"><div class="text-lg font-extrabold text-navy">{{ $s['day'] }}</div><div class="text-[10px] uppercase tracking-wider text-slate-500">last 24 h</div></div>
-                    <div class="rounded-lg bg-slate-50 py-1.5"><div class="text-lg font-extrabold {{ $s['notified'] ? 'text-emerald-700' : 'text-navy' }}">{{ $s['notified'] }}</div><div class="text-[10px] uppercase tracking-wider text-slate-500">notices</div></div>
-                    <div class="rounded-lg bg-slate-50 py-1.5"><div class="text-lg font-extrabold {{ $s['failed'] ? 'text-rose-700' : 'text-navy' }}">{{ $s['failed'] }}</div><div class="text-[10px] uppercase tracking-wider text-slate-500">failed</div></div>
+                <div class="grid grid-cols-4 gap-1.5 text-center">
+                    <div class="rounded-lg bg-slate-50 py-1.5"><div class="text-lg font-extrabold text-navy">{{ $s['total'] }}</div><div class="px-1 text-[10px] uppercase tracking-wide whitespace-nowrap truncate text-slate-500">received</div></div>
+                    <div class="rounded-lg bg-slate-50 py-1.5"><div class="text-lg font-extrabold text-navy">{{ $s['day'] }}</div><div class="px-1 text-[10px] uppercase tracking-wide whitespace-nowrap truncate text-slate-500">24 hours</div></div>
+                    <div class="rounded-lg bg-slate-50 py-1.5"><div class="text-lg font-extrabold {{ $s['notified'] ? 'text-emerald-700' : 'text-navy' }}">{{ $s['notified'] }}</div><div class="px-1 text-[10px] uppercase tracking-wide whitespace-nowrap truncate text-slate-500">notices</div></div>
+                    <div class="rounded-lg bg-slate-50 py-1.5"><div class="text-lg font-extrabold {{ $s['failed'] ? 'text-rose-700' : 'text-navy' }}">{{ $s['failed'] }}</div><div class="px-1 text-[10px] uppercase tracking-wide whitespace-nowrap truncate text-slate-500">failed</div></div>
                 </div>
                 @if ($s['unverified'])<div class="text-[11px] font-semibold text-amber-700">{{ $s['unverified'] }} unverified (key not accepted), waiting for review.</div>@endif
                 <div class="text-[11px] text-slate-500">Last received: <span class="font-semibold text-slate-700">{{ $when($s['last']) }}</span></div>

@@ -5,7 +5,7 @@
 @section('content')
 @php
     $groupNames = \App\Models\ContentPage::GROUPS;
-    $total = $bySlug->count() + count($listPages);
+    $total = $bySlug->count() + count($listPages) + $destinations->count();
 @endphp
 <div class="space-y-6" x-data='pagesFilter(@json($search))' x-init="init()">
 
@@ -71,6 +71,8 @@
                                 <tr class="bg-slate-50" data-sub><td colspan="4" class="px-4 py-1.5 text-[11px] font-extrabold uppercase tracking-wider text-slate-500">{{ $item }}</td></tr>
                             @elseif($item[0] === 'page' && isset($bySlug[$item[1]]))
                                 @include('admin.content_pages._page_row', ['page' => $bySlug[$item[1]], 'label' => $item[2], 'lists' => $lists])
+                            @elseif($item[0] === 'destinations')
+                                @foreach($destinations as $destination) @include('admin.content_pages._destination_row', ['destination' => $destination]) @endforeach
                             @elseif($item[0] === 'list' && isset($listPages[$item[1]]))
                                 @include('admin.content_pages._list_row', ['key' => $item[1], 'info' => $listPages[$item[1]], 'label' => $item[2]])
                             @endif

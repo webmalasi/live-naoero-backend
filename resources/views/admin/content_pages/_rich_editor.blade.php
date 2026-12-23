@@ -10,7 +10,8 @@
     const FORMATS = ['bold', 'italic', 'underline', 'link', 'list'];
     const TOOLBAR = [['bold', 'italic', 'underline'], [{ list: 'ordered' }, { list: 'bullet' }], ['link'], ['clean']];
     const INLINE = /\*\*(.+?)\*\*(?!\*)|__(.+?)__|(?<![*\w])\*(?=[^\s*])(.+?)(?<=[^\s*])\*(?![*\w])|\[([^\]]+)\]\(([^)\s]+)\)/;
-    const LINE = /^\s*(?:([-*•])|(\d+)[.)])\s+(.*)$/;
+    // "- " or any pasted bullet sign (•, ◦, ▪ …) is a bullet; "1." a numbered line.
+    const LINE = /^\s*(?:([-*](?=\s)|[•◦▪▫●○■‣])|(\d+)[.)](?=\s))\s*(.*)$/;
 
     function inlineOps(text, attributes, ops) {
         let rest = text;

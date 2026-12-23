@@ -34,24 +34,18 @@
         <div class="p-3 rounded-xl bg-rose-50 border border-rose-200 text-sm text-rose-700">{{ $errors->first() }}</div>
     @endif
 
-    @if($extraLists)
-        <div class="rounded-2xl bg-white border border-slate-200 shadow-sm p-4">
-            <div class="text-xs font-extrabold text-navy uppercase tracking-wider">Lists on this page</div>
-            <div class="text-[11px] text-slate-500 mb-3">Edited here, in a panel, and saved on their own.</div>
-            <div class="flex flex-wrap gap-2">
-                @foreach($extraLists as $list)
-                    <button type="button" @click='openPanel(@json($list["url"]), @json($list["label"]))' class="px-3.5 py-2 text-xs font-bold text-navy bg-accent hover:bg-accent-hover rounded-xl">Manage {{ $list['label'] }}</button>
-                    @if($list['add'])<button type="button" @click='openPanel(@json($list["add"]), @json("Add to ".$list["label"]))' class="px-3.5 py-2 text-xs font-bold text-navy bg-slate-100 hover:bg-slate-200 rounded-xl">+ Add</button>@endif
-                @endforeach
-            </div>
-        </div>
-    @endif
-
     <form method="POST" action="{{ route('admin.content-pages.update', $page) }}" x-ref="form" @submit="prepare($event)" class="space-y-6">
         @csrf
         @method('PUT')
         <input type="hidden" name="version" value="{{ $page->version }}">
         <input type="hidden" name="page_json" x-ref="json">
+        <input type="hidden" name="legal_json" x-ref="legal">
+
+        {{-- The header and footer menus have their own plain editor. --}}
+        @if(in_array($page->slug, ['header', 'footer'], true))
+            @include('admin.content_pages._menu_builder')
+        @endif
+
 
         {{-- Page settings --}}
         <div class="naoero-card p-6 bg-white border border-slate-200 shadow-sm space-y-4">
@@ -76,7 +70,13 @@
                 <div>
                     <label class="{{ $label }}">Top banner</label>
                     <input type="text" x-model="page.banner_key" placeholder="{{ $page->slug }}" class="{{ $input }} font-mono">
-                    <p class="text-[11px] text-slate-400 mt-1">The banner's page key under <a class="underline" href="{{ route('admin.banners.index') }}">Page Banners</a>.</p>
+                    <p class="text-[11px] text-slate-400 mt-1">The banner's page key under <a class="underline" href="{{ route('admin.banners.index') }}">Page Banners</a>. A picture on the page's "hero" section is shown instead of the banner's.</p>
+                    @if($bannerModel)
+                        <button type="button" @click='openPanel(@json(route("admin.banners.edit", $bannerModel)), "Top banner")' class="mt-2 px-3.5 py-2 text-xs font-bold text-navy bg-accent hover:bg-accent-hover rounded-xl">Edit banner (picture, title, line){{ $bannerModel->is_active ? '' : ' - switched off' }}</button>
+                    @else
+                        @php($newBannerUrl = route('admin.banners.create', ['page_key' => $page->banner_key ?: $page->slug, 'page_name' => $page->title, 'page_route' => $page->path]))
+                        <button type="button" @click='openPanel(@json($newBannerUrl), "New top banner")' class="mt-2 px-3.5 py-2 text-xs font-bold text-navy bg-slate-100 hover:bg-slate-200 rounded-xl">Create banner</button>
+                    @endif
                 </div>
                 <div>
                     <label class="{{ $label }}">Order in menus</label>
@@ -104,8 +104,35 @@
             </label>
         </div>
 
+        {{-- Lists shown on this page (fleet, team …): open right here, each in its own frame, saved on their own. --}}
+        @if($extraLists)
+            <div class="naoero-card p-6 bg-white border border-slate-200 shadow-sm space-y-4">
+                <div class="border-b border-slate-100 pb-2">
+                    <h2 class="text-base font-bold text-navy">Lists on this page</h2>
+                    <p class="text-[11px] text-slate-500">Edited right here and saved on their own. Your unsaved changes to the page stay as they are.</p>
+                </div>
+                @foreach($extraLists as $list)
+                    <div class="space-y-2">
+                        <div class="flex flex-wrap items-center justify-between gap-2">
+                            <div class="text-sm font-bold text-navy">{{ $list['label'] }}</div>
+                            <div class="flex flex-wrap gap-2">
+                                @if($list['add'])<button type="button" @click='openPanel(@json($list["add"]), @json("Add to ".$list["label"]))' class="px-3.5 py-2 text-xs font-bold text-navy bg-accent hover:bg-accent-hover rounded-xl">+ Add</button>@endif
+                                <button type="button" @click='openPanel(@json($list["url"]), @json($list["label"]))' class="px-3.5 py-2 text-xs font-bold text-navy bg-slate-100 hover:bg-slate-200 rounded-xl">Open larger</button>
+                            </div>
+                        </div>
+                        <iframe data-list-frame
+                                src="{{ $list['url'].(str_contains($list['url'], '?') ? '&' : '?').'embed=1' }}"
+                                title="{{ $list['label'] }}"
+                                onload="fitListFrame(this)"
+                                class="block w-full rounded-xl border border-slate-200 bg-white"
+                                style="height: 480px"></iframe>
+                    </div>
+                @endforeach
+            </div>
+        @endif
+
         {{-- Sections --}}
-        <div class="naoero-card p-6 bg-white border border-slate-200 shadow-sm space-y-4">
+        <div class="naoero-card p-6 bg-white border border-slate-200 shadow-sm space-y-4" @if($page->slug === 'header') x-show="false" @endif>
             <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 border-b border-slate-100 pb-3">
                 <div>
                     <h2 class="text-base font-bold text-navy">Sections <span class="text-slate-400 font-semibold" x-text="'(' + page.sections.length + ')'"></span></h2>
@@ -123,7 +150,7 @@
             </div>
 
             <template x-for="(section, si) in page.sections" :key="section._id">
-                <div class="border rounded-2xl" x-show="!linkedGallery(section) && matches(section)" :class="section.is_visible ? 'border-slate-200' : 'border-dashed border-slate-300 bg-slate-50/60'">
+                <div class="border rounded-2xl" x-show="!linkedGallery(section) && !inMenuEditor(section) && matches(section)" :class="section.is_visible ? 'border-slate-200' : 'border-dashed border-slate-300 bg-slate-50/60'">
                     <div class="flex items-center gap-2 px-4 py-3 cursor-pointer" @click="section._open = !section._open">
                         <span class="w-6 h-6 rounded-full bg-navy text-white text-[11px] font-bold flex items-center justify-center" x-text="si + 1"></span>
                         <div class="flex-1 min-w-0">
@@ -183,6 +210,7 @@
                             </div>
                         </div>
                         @include('admin.content_pages._feed_entries')
+                        @include('admin.content_pages._legal_parts')
                         <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
                             <div>
                                 <label class="{{ $label }}">Heading</label>
@@ -302,6 +330,13 @@
                                         <div>
                                             <label class="{{ $label }}">Link</label>
                                             <input type="text" x-model="item.link_url" placeholder="/page or https://…" class="{{ $input }} font-mono text-xs">
+                                            <div class="mt-1 flex items-center gap-3">
+                                                <label class="inline-flex items-center gap-1 text-xs font-bold text-navy cursor-pointer hover:underline" title="Upload a PDF to our server; the link then opens it">
+                                                    <span x-text="uploading === item ? 'Uploading…' : 'Upload PDF'"></span>
+                                                    <input type="file" accept="application/pdf" class="hidden" @change="uploadItemPdf(item, $event)">
+                                                </label>
+                                                <template x-if="/\.pdf($|[?#])/i.test(item.link_url)"><a :href="item.link_url" target="_blank" class="text-xs text-slate-500 underline">Open the PDF</a></template>
+                                            </div>
                                         </div>
                                     </div>
                                     <div x-show="show(section.type, 'image', item)">
@@ -377,6 +412,17 @@
 <script src="https://cdn.jsdelivr.net/npm/lucide@0.460.0/dist/umd/lucide.min.js"></script>
 @include('admin.content_pages._rich_editor')
 <script>
+    // A list open on this page is as tall as its content, so it reads as part of the page.
+    function fitListFrame(frame) {
+        try {
+            const doc = frame.contentDocument;
+            const fit = () => { frame.style.height = Math.max(240, doc.body.offsetHeight) + 'px'; };
+            fit();
+            new ResizeObserver(fit).observe(doc.body);
+        } catch (e) { /* another site's page keeps the fixed height */ }
+    }
+</script>
+<script>
 function pageEditor() {
     const source = @json($data);
     let next = 1;
@@ -389,7 +435,7 @@ function pageEditor() {
         cells: (item.cells ?? []).join(' | '),
     });
     const toSection = (s) => ({
-        _id: id(), _open: false,
+        _id: id(), _open: true,
         key: s.key ?? '', type: s.type ?? 'text', heading: s.heading ?? '', subheading: s.subheading ?? '',
         body: s.body ?? '', image: s.image ?? '', image_alt: s.image_alt ?? '', button_label: s.button_label ?? '',
         button_url: s.button_url ?? '', note: s.note ?? '', feed: s.feed ?? '', is_visible: s.is_visible !== false,
@@ -409,6 +455,51 @@ function pageEditor() {
         find: '',
         icons: @json($icons),
         feedEntries: @json($feedEntries),
+        // Legal documents shown on this page (Terms of Use, Conditions of Carriage): their parts are edited here.
+        legal: Object.fromEntries(Object.entries(@json((object) $legalParts)).map(([feed, doc]) => [feed, {
+            ...doc, sections: (doc.sections ?? []).map((p) => ({ _id: id(), heading: p.heading ?? '', content: p.content ?? '' })),
+        }])),
+        addLegalPart(feed, at) {
+            this.legal[feed].sections.splice(at, 0, { _id: id(), heading: '', content: '' });
+        },
+        async uploadLegalPdf(feed, event) {
+            const file = event.target.files[0];
+            if (!file) return;
+            this.uploading = 'pdf-' + feed;
+            try {
+                const body = new FormData();
+                body.append('file', file);
+                const r = await fetch(@json(route('admin.content-pages.upload-pdf')), { method: 'POST', body, headers: { Accept: 'application/json', 'X-CSRF-TOKEN': document.querySelector('meta[name=csrf-token]').content }, credentials: 'same-origin' });
+                const out = await r.json();
+                if (!r.ok) throw new Error(out.message || 'The PDF could not be uploaded.');
+                this.legal[feed].pdf_url = out.url;
+            } catch (e) {
+                alert(e.message);
+            } finally {
+                this.uploading = null;
+                event.target.value = '';
+            }
+        },
+        /** A PDF for a link (a poster, a form): put on our server, and the link opens it. */
+        async uploadItemPdf(item, event) {
+            const file = event.target.files[0];
+            if (!file) return;
+            this.uploading = item;
+            try {
+                const body = new FormData();
+                body.append('file', file);
+                body.append('folder', 'files');
+                const r = await fetch(@json(route('admin.content-pages.upload-pdf')), { method: 'POST', body, headers: { Accept: 'application/json', 'X-CSRF-TOKEN': document.querySelector('meta[name=csrf-token]').content }, credentials: 'same-origin' });
+                const out = await r.json();
+                if (!r.ok) throw new Error(out.message || 'The PDF could not be uploaded.');
+                item.link_url = out.url;
+            } catch (e) {
+                alert(e.message);
+            } finally {
+                this.uploading = null;
+                event.target.value = '';
+            }
+        },
         uploading: null,
         dirty: false,
         panel: null,
@@ -434,6 +525,8 @@ function pageEditor() {
         },
         async closePanel() {
             this.panel = null;
+            // The lists open on this page show what was just added or changed in the panel.
+            document.querySelectorAll('iframe[data-list-frame]').forEach((f) => { try { f.contentWindow.location.reload(); } catch (e) { /* shown at the next page load */ } });
             try {
                 const r = await fetch(@json(route('admin.content-pages.feed-entries')), { headers: { Accept: 'application/json' }, credentials: 'same-origin' });
                 if (r.ok) this.feedEntries = await r.json();
@@ -441,8 +534,8 @@ function pageEditor() {
         },
         init() {
             this.$watch('page', () => this.dirty = true, { deep: true });
+            this.$watch('legal', () => this.dirty = true, { deep: true });
             window.addEventListener('beforeunload', (e) => { if (this.dirty) { e.preventDefault(); e.returnValue = ''; } });
-            if (this.page.sections.length === 1) this.page.sections[0]._open = true;
         },
         show(type, field, item) {
             const fields = FIELDS[type] ?? ['title', 'subtitle', 'text', 'icon', 'image', 'list', 'link_url'];
@@ -485,11 +578,15 @@ function pageEditor() {
             return !words || JSON.stringify(section).toLowerCase().includes(words);
         },
         found() {
-            return this.page.sections.filter(s => !this.linkedGallery(s) && this.matches(s)).length;
+            return this.page.sections.filter(s => !this.linkedGallery(s) && !this.inMenuEditor(s) && this.matches(s)).length;
         },
         // Pictures kept for one entry (section "pictures-<entry>") are edited on that entry.
         picturesFor(item) {
             return item.slug ? this.page.sections.find(s => s.type === 'gallery' && s.key === 'pictures-' + item.slug) ?? null : null;
+        },
+        // Sections edited in the menu editor above (header and footer only).
+        inMenuEditor(section) {
+            return { header: ['menus'], footer: ['columns', 'social', 'bottom', 'logins'] }[this.page.slug]?.includes(section.key) ?? false;
         },
         linkedGallery(section) {
             if (section.type !== 'gallery' || !section.key.startsWith('pictures-')) return false;
@@ -575,6 +672,10 @@ function pageEditor() {
                 return;
             }
             this.$refs.json.value = JSON.stringify(data);
+            this.$refs.legal.value = JSON.stringify(Object.fromEntries(Object.entries(this.legal).map(([feed, doc]) => [feed, {
+                pdf_url: doc.pdf_url ?? '', contact_email: doc.contact_email ?? '',
+                sections: doc.sections.map(({ _id, ...p }) => p),
+            }])));
             this.dirty = false;
         },
     };

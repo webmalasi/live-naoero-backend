@@ -186,7 +186,7 @@
                 <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">
                     Description & Specifications (WYSIWYG Rich Editor)
                 </label>
-                <textarea name="description" 
+                <textarea data-no-editor="true" name="description" 
                           rows="5" 
                           placeholder="Overview of this aircraft in the Naoero Airlines fleet..." 
                           class="wysiwyg-editor w-full px-3.5 py-2.5 text-sm rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-accent/40 focus:border-accent">{{ old('description') }}</textarea>

@@ -117,6 +117,38 @@ class PageBannerAdminTest extends TestCase
         $this->assertEquals('Explore All Stories', $banner->banner_button_text);
     }
 
+    public function test_a_banner_has_a_tablet_and_a_mobile_picture(): void
+    {
+        Storage::fake('public');
+        $banner = PageBanner::create(['page_key' => 'home', 'page_name' => 'Home', 'banner_image' => '/storage/banners/desk.jpg', 'banner_heading' => 'Fly', 'is_active' => true]);
+        $form = ['page_key' => 'home', 'page_name' => 'Home', 'banner_heading' => 'Fly', 'banner_image' => '/storage/banners/desk.jpg', 'is_active' => '1'];
+
+        $this->actingAs($this->admin)->get("/admin/banners/{$banner->id}/edit")->assertOk()
+            ->assertSee('name="banner_image_tablet_file"', false)->assertSee('name="banner_image_mobile_file"', false)->assertSee('1080 × 810');
+
+        $this->actingAs($this->admin)->put("/admin/banners/{$banner->id}", $form + [
+            'banner_image_tablet_file' => UploadedFile::fake()->image('tablet.jpg', 1600, 800),
+            'banner_image_mobile' => 'https://cdn.example.test/phone.jpg',
+        ])->assertRedirect('/admin/banners');
+
+        $banner->refresh();
+        $this->assertStringStartsWith('/storage/banners/', $banner->banner_image_tablet);
+        Storage::disk('public')->assertExists(substr($banner->banner_image_tablet, strlen('/storage/')));
+        $this->getJson('/api/banners')->assertOk()
+            ->assertJsonPath('data.0.banner_image_tablet', url($banner->banner_image_tablet))
+            ->assertJsonPath('data.0.banner_image_mobile', 'https://cdn.example.test/phone.jpg');
+
+        // Saved again untouched: both kept. "Remove": that screen goes back to the desktop picture.
+        $this->actingAs($this->admin)->put("/admin/banners/{$banner->id}", $form + ['banner_image_tablet' => $banner->banner_image_tablet, 'banner_image_mobile' => $banner->banner_image_mobile]);
+        $this->assertNotNull($banner->fresh()->banner_image_tablet);
+        $this->actingAs($this->admin)->put("/admin/banners/{$banner->id}", $form + ['banner_image_tablet' => $banner->banner_image_tablet, 'remove_banner_image_mobile' => '1', 'banner_image_mobile' => 'https://cdn.example.test/phone.jpg']);
+        $this->assertNull($banner->fresh()->banner_image_mobile);
+        $this->getJson('/api/banners')->assertJsonPath('data.0.banner_image_mobile', null);
+
+        $this->actingAs($this->admin)->put("/admin/banners/{$banner->id}", $form + ['banner_image_mobile_file' => UploadedFile::fake()->create('x.pdf', 10, 'application/pdf')])
+            ->assertSessionHasErrors('banner_image_mobile_file');
+    }
+
     public function test_admin_can_toggle_banner_active_status(): void
     {
         $banner = PageBanner::create([

@@ -59,6 +59,19 @@ return [
     // Cache store for Zenith reference data (null = the default store).
     'cache_store' => env('NAOERO_CACHE_STORE'),
 
+    // Where nginx writes the hits on /return-main (deploy/nginx/naoero-guest-visits.conf).
+    'guest_visits' => [
+        'directory' => env('GUEST_VISITS_DIR', storage_path('guest-visits')),
+        // Location databases (naoero:geoip-update).
+        'geoip' => env('GEOIP_DIR', storage_path('geoip')),
+    ],
+
+    // Guests' bookings (no sign-in): how long after the last flight they can
+    // still be opened. 0: always.
+    'guest_bookings' => [
+        'days_after_travel' => (int) env('GUEST_BOOKING_DAYS', 30),
+    ],
+
     // Write each log entry to the server_logs table as well as the log file.
     'server_logs' => (bool) env('NAOERO_SERVER_LOGS', true),
 

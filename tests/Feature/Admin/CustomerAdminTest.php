@@ -137,6 +137,41 @@ class CustomerAdminTest extends AppApiTestCase
         $this->actingAs($this->admin)->get(route('admin.system-logs.index', ['tab' => 'logins']))->assertOk()->assertSee('ana@example.com');
     }
 
+    public function test_payment_page_problems_are_listed_with_their_booking(): void
+    {
+        $id = $this->booking();
+        $paymentId = (string) Str::uuid();
+        DB::table('booking_payments')->insert([
+            'id' => $paymentId, 'booking_id' => $id, 'pnr' => '003PUX', 'status' => 'closed', 'amount' => 1176.46, 'currency' => 'AUD',
+            'fop_code' => 'TTI_TEST', 'created_at' => now(), 'updated_at' => now(),
+        ]);
+        $this->api('POST', 'logs/app', ['deviceId' => 'device-123456', 'platform' => 'android', 'appVersion' => '1.0.1+2', 'entries' => [
+            ['level' => 'warn', 'event' => 'payment.page_error', 'detail' => [
+                'payment' => $paymentId, 'kind' => 'flight', 'amount' => 1176.46, 'currency' => 'AUD', 'secondsOpen' => 14, 'popupOpen' => false,
+                'url' => 'http://release.ttinteractive.com/TtiTestResponse.ashx?paramPlus=…', 'host' => 'release.ttinteractive.com', 'method' => 'GET',
+                'type' => '-1', 'typeName' => 'UNKNOWN', 'description' => 'net::ERR_CLEARTEXT_NOT_PERMITTED',
+                'lastPage' => 'https://api.napacificbridge.info/api/v1/bookings/payments/x/form?t=…',
+            ]],
+            ['level' => 'info', 'event' => 'payment.page_opened', 'detail' => ['payment' => $paymentId, 'kind' => 'flight']],
+        ]], $this->session['accessToken'])->assertOk();
+
+        // The Payment pages tab: the problem, where it happened, and its booking.
+        $this->actingAs($this->admin)->get(route('admin.system-logs.index', ['tab' => 'payments']))->assertOk()
+            ->assertSee('Payment pages')->assertSee('Page failed to load')->assertSee('net::ERR_CLEARTEXT_NOT_PERMITTED')
+            ->assertSee('http://release.ttinteractive.com/TtiTestResponse.ashx?paramPlus=…')->assertSee('003PUX')->assertSee('TTI_TEST')
+            ->assertSee('open 14s')->assertSee('android 1.0.1+2')->assertSee('1 payment page problem')
+            ->assertDontSee('data-payment-log="payment.page_opened"', false);
+        // Searching by booking reference, with every event of the trail.
+        $this->actingAs($this->admin)->get(route('admin.system-logs.index', ['tab' => 'payments', 'search' => '003pux', 'source' => 'all']))->assertOk()
+            ->assertSee('data-payment-log="payment.page_error"', false)->assertSee('data-payment-log="payment.page_opened"', false);
+        $this->actingAs($this->admin)->get(route('admin.system-logs.index', ['tab' => 'payments', 'search' => 'nothing-like-this']))->assertOk()
+            ->assertSee('No payment page problems reported.');
+
+        // And on the booking itself.
+        $this->actingAs($this->admin)->get(route('admin.flight-bookings.show', $id))->assertOk()
+            ->assertSee('Payment page problems in the app (1)')->assertSee('net::ERR_CLEARTEXT_NOT_PERMITTED');
+    }
+
     public function test_staff_need_the_right_permissions(): void
     {
         $nobody = User::factory()->create(['status' => 'active']);

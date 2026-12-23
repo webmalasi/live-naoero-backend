@@ -1,11 +1,15 @@
 <?php
 
+use App\Services\Booking\BookingService;
+use App\Services\Guests\GuestVisits;
+use App\Services\Guests\IpLocations;
 use App\Services\Logging\ServerLog;
 use App\Services\Notifications\FlightEvents;
 use App\Services\Shop\Inventory;
 use App\Services\Shop\Purchasing;
 use App\Services\Shop\ShopCheckout;
 use App\Services\Support\Js;
+use Carbon\CarbonImmutable;
 use Illuminate\Foundation\Inspiring;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
@@ -180,6 +184,19 @@ Artisan::command('naoero:shop-reconcile', function (ShopCheckout $checkout) {
 Schedule::command('naoero:shop-reconcile')->everyFiveMinutes()->withoutOverlapping();
 
 /*
+| Flights: bookings paid at the airline whose answer never reached us (the
+| app closed, the connection dropped) are confirmed here, so the booking,
+| the payment record and the customer's "confirmed" notice are right.
+*/
+Artisan::command('naoero:booking-payments-reconcile', function (BookingService $bookings) {
+    $result = $bookings->reconcilePayments();
+    app(ServerLog::class)->flush();
+    $this->info("Checked {$result['checked']} unpaid bookings, {$result['confirmed']} confirmed.");
+})->purpose('Confirm flight payments whose result never reached us');
+
+Schedule::command('naoero:booking-payments-reconcile')->everyFiveMinutes()->withoutOverlapping();
+
+/*
 | Shop inventory: a morning email to SHOP_INVENTORY_ALERT_EMAILS listing the
 | merchandise that is low or sold out and what to reorder. Nothing is sent
 | when everything is well stocked or no address is set.
@@ -256,3 +273,32 @@ Artisan::command('naoero:zenith-events-status {--hours=48 : How far back} {--pnr
     $waiting = DB::table('jobs')->where('payload', 'like', '%ProcessZenithEvent%')->count();
     $this->line(count($rows)." event(s). Queue: {$waiting} waiting, {$failed} failed ProcessZenithEvent job(s).");
 })->purpose('List the Zenith flight events received recently and what became of each');
+
+/*
+| Guest visits: reads nginx's record of every hit on /return-main into the
+| database. The records are never pruned. The second command recovers older
+| hits from an ordinary nginx access log.
+*/
+Artisan::command('naoero:guest-visits', function (GuestVisits $visits) {
+    $this->info("Added {$visits->import()} guest visit(s).");
+})->purpose('Store the new hits on /return-main');
+
+Schedule::command('naoero:guest-visits')->everyMinute()->withoutOverlapping(10);
+
+Artisan::command('naoero:guest-visits-recover {file} {--before= : Only hits before this time}', function (GuestVisits $visits) {
+    $before = $this->option('before') ? CarbonImmutable::parse($this->option('before')) : null;
+    $this->info("Added {$visits->importAccessLog($this->argument('file'), $before)} earlier hit(s).");
+})->purpose('Store older hits on /return-main from an nginx access log');
+
+// The databases that tell a guest's city, country and internet provider; new ones come out monthly.
+Artisan::command('naoero:geoip-update', function (IpLocations $locations) {
+    $this->info('Updated: '.$locations->update().'. Located '.$locations->locateMissing().' address(es).');
+})->purpose('Download the IP location databases');
+
+Schedule::command('naoero:geoip-update')->monthlyOn(3, '04:10')->withoutOverlapping();
+
+/*
+| General notifications to every customer: send those whose start time
+| has come, take ended ones out of the inboxes (CustomerAnnouncements).
+*/
+Schedule::command('naoero:announcements')->everyMinute()->withoutOverlapping(10);

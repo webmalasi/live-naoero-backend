@@ -11,6 +11,7 @@ use Carbon\Carbon;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 
 class NoticeController extends Controller
@@ -59,9 +60,10 @@ class NoticeController extends Controller
         // Stats counts
         $allNotices = Notice::all();
         $totalCount = $allNotices->count();
-        $activeCount = $allNotices->filter->is_currently_active->count();
-        $scheduledCount = $allNotices->filter->is_scheduled->count();
-        $expiredCount = $allNotices->filter->is_expired->count();
+        // The same rules as the tabs below (Active, Scheduled, Expired).
+        $activeCount = $allNotices->filter(fn (Notice $n) => $n->isActiveNow())->count();
+        $scheduledCount = $allNotices->filter(fn (Notice $n) => $n->is_active && $n->isScheduled())->count();
+        $expiredCount = $allNotices->filter(fn (Notice $n) => $n->isExpired())->count();
         $inactiveCount = $allNotices->where('is_active', false)->count();
         $masterEnabled = SiteSetting::get('notice_bar_enabled', '1') === '1';
 
@@ -103,12 +105,15 @@ class NoticeController extends Controller
             'starts_at' => ['nullable', 'date'],
             'expires_at' => ['nullable', 'date', 'after_or_equal:starts_at'],
             'priority' => ['nullable', 'integer', 'min:0', 'max:100'],
+            'pages' => ['nullable', 'array'],
+            'pages.*' => ['string', Rule::in(array_keys(Notice::PAGES))],
         ]);
 
         $data = $validated;
+        $data['pages'] = $this->chosenPages($validated);
         $data['is_active'] = $request->boolean('is_active', true);
         $data['priority'] = (int) ($validated['priority'] ?? 0);
-        $data['badge_text'] = $validated['badge_text'] ?: ($validated['title'] ?? 'Update and News');
+        $data['badge_text'] = ($validated['badge_text'] ?? null) ?: ($validated['title'] ?? 'Update and News');
 
         // Handle scheduled start time & duration
         if (!empty($validated['starts_at'])) {
@@ -160,12 +165,19 @@ class NoticeController extends Controller
             'starts_at' => ['nullable', 'date'],
             'expires_at' => ['nullable', 'date'],
             'priority' => ['nullable', 'integer', 'min:0', 'max:100'],
+            'pages' => ['nullable', 'array'],
+            'pages.*' => ['string', Rule::in(array_keys(Notice::PAGES))],
         ]);
 
         $data = $validated;
+        // The quick editor under Site Settings has no page choice: keep it.
+        unset($data['pages']);
+        if ($request->has('pages_shown')) {
+            $data['pages'] = $this->chosenPages($validated);
+        }
         $data['is_active'] = $request->boolean('is_active');
         $data['priority'] = (int) ($validated['priority'] ?? 0);
-        $data['badge_text'] = $validated['badge_text'] ?: ($validated['title'] ?? 'Update and News');
+        $data['badge_text'] = ($validated['badge_text'] ?? null) ?: ($validated['title'] ?? 'Update and News');
 
         if (!empty($validated['starts_at'])) {
             $data['starts_at'] = Carbon::parse($validated['starts_at']);
@@ -191,6 +203,19 @@ class NoticeController extends Controller
         ActivityLog::log('updated', 'notices', "Updated notice announcement #{$notice->id}: '{$notice->title}'");
 
         return redirect()->route('admin.notices.index')->with('success', 'Notice announcement updated successfully.');
+    }
+
+    /**
+     * The pages ticked on the form; "Every page" wins, and none means every page.
+     *
+     * @param  array{pages?: list<string>|null}  $validated
+     * @return list<string>
+     */
+    private function chosenPages(array $validated): array
+    {
+        $pages = array_values(array_unique($validated['pages'] ?? []));
+
+        return ($pages === [] || in_array('all', $pages, true)) ? ['all'] : $pages;
     }
 
     /**

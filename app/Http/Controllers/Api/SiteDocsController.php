@@ -36,6 +36,9 @@ class SiteDocsController extends Controller
           <meta charset="utf-8">
           <meta name="viewport" content="width=device-width, initial-scale=1">
           <title>Naoero Airlines website API</title>
+          <link rel="icon" type="image/x-icon" href="/favicon.ico?v=2">
+          <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32x32.png?v=2">
+          <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png?v=2">
           <link rel="stylesheet" href="https://unpkg.com/swagger-ui-dist@{$version}/swagger-ui.css">
           <style>
             body { margin: 0; background: #fafafa; }

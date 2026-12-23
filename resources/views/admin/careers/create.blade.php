@@ -210,7 +210,7 @@
                 <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">
                     Short Description
                 </label>
-                <textarea name="short_description" 
+                <textarea data-no-editor="true" name="short_description" 
                           rows="3" 
                           placeholder="Provide a compelling 2-3 sentence overview of why candidates should apply for this role..." 
                           class="w-full px-3.5 py-2.5 text-sm rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-accent/40 focus:border-accent leading-relaxed">{{ old('short_description') }}</textarea>
@@ -228,7 +228,7 @@
             </div>
 
             <div>
-                <textarea name="description" 
+                <textarea data-no-editor="true" name="description" 
                           rows="8" 
                           placeholder="Detail duties, flight operations, reporting hierarchy, and team culture..." 
                           class="wysiwyg-editor w-full px-3.5 py-2.5 text-sm rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-accent/40 focus:border-accent font-sans">{{ old('description') }}</textarea>
@@ -246,7 +246,7 @@
             </div>
 
             <div>
-                <textarea name="requirements" 
+                <textarea data-no-editor="true" name="requirements" 
                           rows="8" 
                           placeholder="List required pilot credentials, minimum flight hours, endorsement types, and certifications..." 
                           class="wysiwyg-editor w-full px-3.5 py-2.5 text-sm rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-accent/40 focus:border-accent font-sans">{{ old('requirements') }}</textarea>

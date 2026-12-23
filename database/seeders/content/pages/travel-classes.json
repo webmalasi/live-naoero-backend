@@ -1,0 +1,162 @@
+{
+    "slug": "travel-classes",
+    "title": "Travel Classes",
+    "group": "pages",
+    "path": "/on-board/travel-classes",
+    "summary": "Two cabin classes, Business and Economy, with full meal service on every flight.",
+    "seo_title": "Travel Classes | Naoero Airlines",
+    "seo_description": "Economy and Business Class on Naoero Airlines: check-in, boarding, seating, meals, baggage allowances and lounge access.",
+    "banner_key": "travel-classes",
+    "sort_order": 75,
+    "sections": [
+        {
+            "key": "hero",
+            "type": "text",
+            "show_on": "website",
+            "subheading": "Services > On Board > Travel Classes",
+            "heading": "Travel Classes",
+            "body": "We want you to have a relaxed and enjoyable experience while onboard with us.",
+            "image_alt": "Passengers relaxing on board a Naoero Airlines flight"
+        },
+        {
+            "key": "intro",
+            "type": "text",
+            "show_on": "both",
+            "subheading": "On Board",
+            "heading": "Two Cabin Classes, One Warm Welcome",
+            "body": "We want you to have a relaxed and enjoyable experience while onboard with us. Our crew pride themselves on excellent customer service with a focus on safety.\n\nWe have dual layout cabins offering two cabin classes: **business** and **economy**."
+        },
+        {
+            "key": "classes",
+            "type": "cards",
+            "show_on": "both",
+            "heading": "Choose Your Class",
+            "items": [
+                {
+                    "title": "Economy",
+                    "subtitle": "Comfort and full service on every flight",
+                    "icon": "users",
+                    "image": "seed:travel-classes/economy.jpg",
+                    "list": [
+                        "Standard check-in service at all airports",
+                        "Standard boarding",
+                        "Comfortable seats with more legroom than most other carriers",
+                        "Full meal service including drinks on all flights",
+                        "23kg checked baggage allowance",
+                        "7kg hand carry allowance"
+                    ],
+                    "link_label": "Book Economy",
+                    "link_url": "/"
+                },
+                {
+                    "title": "Business",
+                    "subtitle": "Priority service, extra space and lounge access",
+                    "icon": "award",
+                    "image": "seed:travel-classes/business.jpg",
+                    "list": [
+                        "Priority check-in",
+                        "Priority boarding",
+                        "Extra legroom and wider seating on board",
+                        "Full Business Class meal service on all flights",
+                        "45kg checked baggage allowance",
+                        "7kg hand carry allowance",
+                        "Access to Business Lounges where applicable for full fare passengers"
+                    ],
+                    "link_label": "Book Business",
+                    "link_url": "/"
+                }
+            ]
+        },
+        {
+            "key": "compare",
+            "type": "table",
+            "show_on": "website",
+            "heading": "Compare At A Glance",
+            "columns": [
+                "Feature",
+                "Economy",
+                "Business"
+            ],
+            "items": [
+                {
+                    "cells": [
+                        "Check-in",
+                        "Standard check-in at all airports",
+                        "Priority check-in"
+                    ]
+                },
+                {
+                    "cells": [
+                        "Boarding",
+                        "Standard boarding",
+                        "Priority boarding"
+                    ]
+                },
+                {
+                    "cells": [
+                        "Seating",
+                        "More legroom than most other carriers",
+                        "Extra legroom and wider seating"
+                    ]
+                },
+                {
+                    "cells": [
+                        "Meals",
+                        "Full meal service including drinks",
+                        "Full Business Class meal service"
+                    ]
+                },
+                {
+                    "cells": [
+                        "Checked baggage",
+                        "23kg",
+                        "45kg"
+                    ]
+                },
+                {
+                    "cells": [
+                        "Hand carry",
+                        "7kg",
+                        "7kg"
+                    ]
+                },
+                {
+                    "cells": [
+                        "Business lounges",
+                        "-",
+                        "Where applicable, for full fare passengers"
+                    ]
+                }
+            ]
+        },
+        {
+            "key": "quick-links",
+            "type": "links",
+            "show_on": "website",
+            "heading": "Find Out More",
+            "items": [
+                {
+                    "title": "Airport Lounges",
+                    "text": "Access our premium lounges in some destinations when you fly business class.",
+                    "link_label": "Find Out More",
+                    "link_url": "/airport-lounge",
+                    "image": "seed:shared/fad0f1e2-quickLink1.png"
+                },
+                {
+                    "title": "Baggage",
+                    "text": "Please take note of our baggage allowances before you fly.",
+                    "link_label": "Find Out More",
+                    "link_url": "/travel-info/baggage",
+                    "image": "seed:shared/3dd99e0f-quickLink2.png"
+                },
+                {
+                    "title": "Before You Fly",
+                    "text": "Before you fly with us, please take time to prepare for your journey.",
+                    "link_label": "Find Out More",
+                    "link_url": "/travel-info/before-you-fly",
+                    "image": "seed:shared/3ba0f670-quickLink3.png"
+                }
+            ]
+        }
+    ]
+}

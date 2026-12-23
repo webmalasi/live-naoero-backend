@@ -198,7 +198,7 @@
                 <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">
                     Short Description
                 </label>
-                <textarea name="short_description" 
+                <textarea data-no-editor="true" name="short_description" 
                           rows="3" 
                           class="w-full px-3.5 py-2.5 text-sm rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-accent/40 focus:border-accent leading-relaxed">{{ old('short_description', $career->short_description) }}</textarea>
             </div>
@@ -215,7 +215,7 @@
             </div>
 
             <div>
-                <textarea name="description" 
+                <textarea data-no-editor="true" name="description" 
                           rows="8" 
                           class="wysiwyg-editor w-full px-3.5 py-2.5 text-sm rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-accent/40 focus:border-accent font-sans">{{ old('description', $career->description) }}</textarea>
             </div>
@@ -232,7 +232,7 @@
             </div>
 
             <div>
-                <textarea name="requirements" 
+                <textarea data-no-editor="true" name="requirements" 
                           rows="8" 
                           class="wysiwyg-editor w-full px-3.5 py-2.5 text-sm rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-accent/40 focus:border-accent font-sans">{{ old('requirements', $career->requirements) }}</textarea>
             </div>

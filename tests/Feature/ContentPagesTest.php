@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Models\AirlineService;
 use App\Models\Career;
 use App\Models\ContentPage;
 use App\Models\ContentPageRevision;
@@ -15,6 +16,7 @@ use App\Models\User;
 use App\Models\WhyFlyFeature;
 use App\Services\Content\ContentPages;
 use App\Services\Content\FeedEntries;
+use App\Services\Content\PageUsage;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\File;
@@ -280,6 +282,15 @@ class ContentPagesTest extends TestCase
         $this->getJson('/api/pages/charter')->assertOk();
     }
 
+    public function test_extra_blank_lines_from_the_editor_are_kept_as_space(): void
+    {
+        $pages = app(ContentPages::class);
+        $this->assertSame("<ul><li>a</li></ul>\n<p>b</p>", $pages->html("- a\nb"));
+        $this->assertSame("<ul><li>a</li></ul>\n<p>b</p>", $pages->html("- a\n\nb"));
+        $this->assertSame("<ul><li>a</li></ul>\n<p><br></p>\n<p>b</p>", $pages->html("- a\n\n\nb"));
+        $this->assertSame("<p>a</p>\n<p><br></p><p><br></p>\n<p>b</p>", $pages->html("a\n\n \n\nb"));
+    }
+
     public function test_the_toolbar_formats_become_safe_html(): void
     {
         $pages = app(ContentPages::class);
@@ -347,6 +358,20 @@ class ContentPagesTest extends TestCase
         }
     }
 
+    public function test_a_pdf_for_a_link_is_put_on_our_server_with_its_full_address(): void
+    {
+        Storage::fake('public');
+        $pdf = fn () => ['file' => UploadedFile::fake()->create('poster.pdf', 20, 'application/pdf')];
+
+        $url = $this->actingAs($this->admin)->postJson('/admin/content-pages/upload-pdf', $pdf() + ['folder' => 'files'])->assertOk()->json('url');
+        $this->assertStringStartsWith(asset('storage/content/files/'), $url);
+        Storage::disk('public')->assertExists(substr($url, strlen(asset('storage/'))));
+
+        $this->assertStringStartsWith('/storage/legal/', $this->actingAs($this->admin)->postJson('/admin/content-pages/upload-pdf', $pdf())->json('url'));
+        $this->actingAs($this->admin)->postJson('/admin/content-pages/upload-pdf', $pdf() + ['folder' => '../secret'])->assertStatus(422);
+        $this->actingAs($this->admin)->postJson('/admin/content-pages/upload-pdf', ['file' => UploadedFile::fake()->image('x.jpg')] + ['folder' => 'files'])->assertStatus(422);
+    }
+
     public function test_the_admin_uploads_a_picture_and_creates_a_page(): void
     {
         Storage::fake('public');
@@ -392,6 +417,61 @@ class ContentPagesTest extends TestCase
             ->assertOk()->assertSee('This list is part of the pages')->assertSee('Our Team');
     }
 
+    public function test_each_destination_page_is_listed_under_destinations_with_its_banner_and_content(): void
+    {
+        $this->artisan('content:pages');
+        $majuro = Destination::create(['name' => 'Majuro', 'slug' => 'majuro', 'country' => 'Marshall Islands', 'is_active' => true]);
+
+        $this->actingAs($this->admin)->get('/admin/content-pages')->assertOk()
+            ->assertSeeInOrder(['Destinations', 'Each destination', 'Majuro', '/destinations/majuro', 'Freight'])
+            ->assertSee(route('admin.banners.destination.edit', $majuro), false);
+
+        $this->actingAs($this->admin)->get(route('admin.destinations.edit', $majuro))->assertOk()
+            ->assertSee('id="top-banner"', false)->assertSee('id="banner-text"', false)
+            ->assertSee('/destinations/majuro');
+    }
+
+    public function test_each_destination_page_has_a_banner_like_every_other_page(): void
+    {
+        PageBanner::create(['page_key' => 'destinations', 'page_name' => 'Destinations', 'banner_heading' => 'Destinations', 'banner_image' => '/storage/banners/d.jpg', 'sort_order' => 7, 'is_active' => true]);
+        $majuro = Destination::create(['name' => 'Majuro', 'slug' => 'majuro', 'country' => 'Marshall Islands', 'is_active' => true,
+            'banner_text' => 'Lagoon life', 'banner_image' => 'destinations/banners/majuro.png']);
+
+        $banner = PageBanner::where('page_key', 'destination-majuro')->firstOrFail();
+        $this->assertSame(['Destinations › Majuro', '/destinations/majuro', 'Majuro', 'Lagoon life', '/storage/destinations/banners/majuro.png', 7, true],
+            [$banner->page_name, $banner->page_route, $banner->banner_heading, $banner->banner_description, $banner->banner_image, $banner->sort_order, $banner->is_active]);
+
+        $this->actingAs($this->admin)->get('/admin/banners')->assertOk()
+            ->assertSee('Route: /destinations/majuro')->assertSee(route('admin.banners.edit', $banner), false);
+        $this->actingAs($this->admin)->get(route('admin.banners.destination.edit', $majuro))->assertRedirect(route('admin.banners.edit', $banner));
+
+        // Saved under Banners & Hero Images: the destination's page shows it.
+        Storage::fake('public');
+        $this->actingAs($this->admin)->put(route('admin.banners.update', $banner), [
+            'page_key' => 'typed-over', 'page_name' => 'Destinations › Majuro', 'page_route' => '/somewhere',
+            'banner_heading' => 'Majuro Atoll', 'banner_description' => '<p>Blue <b>lagoon</b></p>', 'is_active' => 1,
+            'banner_image_file' => UploadedFile::fake()->image('plane.jpg', 1920, 600),
+        ])->assertRedirect();
+
+        $majuro->refresh();
+        $banner->refresh();
+        $this->assertSame(['Majuro Atoll', 'majuro', 'Blue lagoon'], [$majuro->name, $majuro->slug, $majuro->banner_text]);
+        $this->assertSame($banner->banner_image, $majuro->banner_image);
+        $this->assertStringStartsWith('/storage/banners/', $majuro->banner_image);
+        $this->assertSame(['destination-majuro', '/destinations/majuro'], [$banner->page_key, $banner->page_route]);
+        $this->getJson('/api/destinations/majuro')->assertOk()
+            ->assertJsonPath('data.name', 'Majuro Atoll')->assertJsonPath('data.banner_text', 'Blue lagoon')
+            ->assertJsonPath('data.banner_image', url($banner->banner_image));
+
+        // Saved in the destination's editor: the banner follows.
+        $majuro->update(['banner_text' => 'Reef dives', 'banner_image' => 'https://example.test/new.jpg']);
+        $this->assertSame(['Reef dives', 'https://example.test/new.jpg'], [$banner->fresh()->banner_description, $banner->fresh()->banner_image]);
+        $this->assertSame(1, PageBanner::where('page_key', 'like', 'destination-%')->count());
+
+        $majuro->delete();
+        $this->assertNull(PageBanner::where('page_key', 'destination-majuro')->first());
+    }
+
     public function test_a_lists_screens_open_inside_the_page_editor_and_stay_there_after_saving(): void
     {
         $member = TeamMember::create(['name' => 'Pat', 'role' => 'Pilot', 'is_active' => true, 'sort_order' => 1]);
@@ -408,6 +488,40 @@ class ContentPagesTest extends TestCase
             ->assertOk()->assertJsonPath('team.rows.0.title', 'Pat');
     }
 
+    public function test_a_pages_lists_are_open_below_the_page_settings(): void
+    {
+        $this->artisan('content:pages')->assertSuccessful();
+        $fleet = ContentPage::where('slug', 'our-fleet')->first();
+
+        $this->actingAs($this->admin)->get(route('admin.content-pages.edit', $fleet))
+            ->assertOk()
+            ->assertSeeInOrder(['>Page</h2>', 'Lists on this page', 'Aircraft Fleet', 'data-list-frame', 'embed=1', '>Sections '], false)
+            ->assertDontSee('Manage Aircraft Fleet');
+    }
+
+    public function test_the_page_editor_opens_the_pages_banner_or_creates_it(): void
+    {
+        $this->artisan('content:pages')->assertSuccessful();
+        $minors = ContentPage::where('slug', 'unaccompanied-minors')->first();
+
+        $this->actingAs($this->admin)->get(route('admin.content-pages.edit', $minors))
+            ->assertOk()->assertSee('Create banner')->assertSee('page_key=unaccompanied-minors', false);
+
+        $banner = PageBanner::create([
+            'page_key' => 'unaccompanied-minors',
+            'page_name' => 'Unaccompanied Minors',
+            'banner_image' => '/storage/banners/um.jpg',
+            'banner_heading' => 'Unaccompanied Minors',
+        ]);
+
+        $this->actingAs($this->admin)->get(route('admin.content-pages.edit', $minors))
+            ->assertOk()->assertSee('Edit banner (picture, title, line)')->assertSee(json_encode(route('admin.banners.edit', $banner)), false)
+            ->assertDontSee('Create banner');
+
+        $this->actingAs($this->admin)->get(route('admin.banners.create', ['page_key' => 'dangerous-goods', 'page_name' => 'Dangerous Goods']))
+            ->assertOk()->assertSee('value="dangerous-goods"', false);
+    }
+
     public function test_everything_a_visitor_reads_is_managed_from_the_pages_overview(): void
     {
         $this->artisan('content:pages');
@@ -418,7 +532,7 @@ class ContentPagesTest extends TestCase
 
         $destinations = ContentPage::where('slug', 'destinations')->first();
         $this->actingAs($this->admin)->get('/admin/content-pages/'.$destinations->id.'/edit')
-            ->assertOk()->assertSee('Lists on this page')->assertSee('Manage Destinations');
+            ->assertOk()->assertSeeInOrder(['Lists on this page', 'Destinations', 'data-list-frame'], false);
 
         $this->actingAs($this->admin)->get('/admin/agency-resources')
             ->assertOk()->assertSee('Website &amp; App Pages', false);
@@ -427,15 +541,41 @@ class ContentPagesTest extends TestCase
     public function test_a_page_made_of_a_list_is_edited_like_any_other_page(): void
     {
         $this->artisan('content:pages');
-        $this->actingAs($this->admin)->get('/admin/content-pages')->assertSee('/admin/content-pages/lists/services', false);
+        $this->actingAs($this->admin)->get('/admin/content-pages')->assertSee('/admin/content-pages/lists/gallery', false);
 
-        foreach (array_keys(\App\Services\Content\PageUsage::LIST_PAGES) as $key) {
+        foreach (array_keys(PageUsage::LIST_PAGES) as $key) {
             $this->actingAs($this->admin)->get('/admin/content-pages/lists/'.$key)
                 ->assertOk()->assertSee('Website &amp; App Pages', false)->assertSee('Manage all')->assertSee('savePanel()', false);
             $html = $this->actingAs($this->admin)->get('/admin/content-pages/lists/'.$key)->getContent();
             $this->assertSame(substr_count($html, '<div'), substr_count($html, '</div>'), 'unbalanced divs on '.$key);
         }
         $this->actingAs($this->admin)->get('/admin/content-pages/lists/nope')->assertNotFound();
+    }
+
+    public function test_the_services_page_has_its_banner_service_cards_and_quick_links_to_edit(): void
+    {
+        $service = AirlineService::create(['title' => 'Cargo & Freight', 'slug' => 'cargo', 'type' => 'cargo', 'description' => 'Freight.', 'image' => 'https://example.com/cargo.jpg', 'is_active' => true, 'sort_order' => 1]);
+        $this->artisan('content:pages');
+        $page = ContentPage::where('slug', 'services')->firstOrFail();
+
+        $this->actingAs($this->admin)->get('/admin/content-pages')->assertSee('/admin/content-pages/'.$page->id.'/edit', false);
+        $this->actingAs($this->admin)->get('/admin/content-pages/lists/services')->assertRedirect('/admin/content-pages/'.$page->id.'/edit');
+        $this->actingAs($this->admin)->get('/admin/content-pages/'.$page->id.'/edit')->assertOk()
+            ->assertSee('Top banner')->assertSee('Service cards')->assertSee('admin\\/services\\/'.$service->id.'\\/edit', false)->assertSee('Quick Links')->assertSee('Before you fly');
+
+        // The quick links edited on the page are the ones the website and the app get.
+        $data = app(ContentPages::class)->export($page);
+        foreach ($data['sections'] as &$section) {
+            if ($section['key'] === 'quick-links') {
+                $section['items'][0]['title'] = 'Check in online';
+            }
+        }
+        app(ContentPages::class)->save($page, $data, $this->admin->id);
+        $links = $this->getJson('/api/services')->assertOk()->json('quick_links');
+        $this->assertSame('Check in online', $links[0]['title']);
+        $this->assertSame('/travel-info/before-you-fly', $links[0]['link']);
+        $this->assertStringContainsString('/storage/', $links[0]['image']);
+        $this->assertSame('https://example.com/cargo.jpg', $this->getJson('/api/services')->json('data.0.image'));
     }
 
     public function test_the_overview_is_laid_out_like_the_website_menu(): void
@@ -476,5 +616,103 @@ class ContentPagesTest extends TestCase
 
         $r = $this->actingAs($this->admin)->from('/admin/journey?embed=1&only=enhance')->post('/admin/journey/update-headings', ['embed' => 1, 'only' => 'enhance', 'our_journey_heading' => 'x', 'enhance_journey_heading' => 'y', 'enhance_journey_subheading' => 'z']);
         $this->assertStringContainsString('only=enhance', (string) $r->headers->get('Location'));
+    }
+
+    public function test_pasted_bullet_signs_become_lists(): void
+    {
+        $html = app(ContentPages::class)->html("Bring:\n• a passport\n◦ a visa\n▪a ticket\n\n-not a list\n1.5 kg is not a number list");
+        $this->assertStringContainsString('<ul><li>a passport</li><li>a visa</li><li>a ticket</li></ul>', $html);
+        $this->assertStringContainsString('<p>-not a list<br>1.5 kg is not a number list</p>', $html);
+    }
+
+    public function test_the_parts_of_a_legal_document_are_edited_and_saved_inside_its_page(): void
+    {
+        $this->artisan('content:pages')->assertSuccessful();
+        $doc = LegalDocument::create([
+            'slug' => 'terms-of-use', 'title' => 'Terms of Use', 'is_active' => true, 'contact_email' => 'old@naoeroairlines.com',
+            'sections' => [['heading' => 'Use of this site', 'content' => 'Be kind.'], ['heading' => 'Old part', 'content' => 'Gone soon.']],
+        ]);
+        $page = ContentPage::where('slug', 'terms-of-use')->firstOrFail();
+
+        $html = $this->actingAs($this->admin)->get(route('admin.content-pages.edit', $page))->assertOk()->getContent();
+        $this->assertStringContainsString('Use of this site', $html);
+        $this->assertStringContainsString('legal[section.feed].sections', $html);
+
+        $data = app(ContentPages::class)->export($page);
+        $legal = ['terms-of-use' => [
+            'pdf_url' => '/storage/legal/terms.pdf', 'contact_email' => 'legal@naoeroairlines.com',
+            'sections' => [['heading' => 'Use of this site', 'content' => "Be kind.\n- no spam\n- no scraping"], ['heading' => '', 'content' => '']],
+        ]];
+        $this->actingAs($this->admin)->put("/admin/content-pages/{$page->id}", ['version' => $page->version, 'page_json' => json_encode($data), 'legal_json' => json_encode($legal)])
+            ->assertRedirect("/admin/content-pages/{$page->id}/edit")->assertSessionHas('success');
+
+        $doc = $doc->fresh();
+        $this->assertSame([['heading' => 'Use of this site', 'content' => "Be kind.\n- no spam\n- no scraping"]], $doc->sections);
+        $this->assertSame('/storage/legal/terms.pdf', $doc->pdf_url);
+        $this->assertSame('legal@naoeroairlines.com', $doc->contact_email);
+
+        // A wrong email stops the whole save, the page included.
+        $page = $page->fresh();
+        $legal['terms-of-use']['contact_email'] = 'not-an-email';
+        $data['sections'][0]['heading'] = 'Changed';
+        $this->actingAs($this->admin)->put("/admin/content-pages/{$page->id}", ['version' => $page->version, 'page_json' => json_encode($data), 'legal_json' => json_encode($legal)])
+            ->assertSessionHas('error');
+        $this->assertSame('legal@naoeroairlines.com', $doc->fresh()->contact_email);
+        $this->assertNotSame('Changed', $page->fresh()->sections->first()->heading);
+
+        // Only legal documents can be changed this way.
+        $this->actingAs($this->admin)->put("/admin/content-pages/{$page->id}", ['version' => $page->version, 'page_json' => json_encode($data), 'legal_json' => json_encode(['careers' => ['sections' => []]])])
+            ->assertSessionHas('error');
+    }
+
+    public function test_the_legal_editor_shows_only_what_the_website_shows(): void
+    {
+        Storage::fake('public');
+        $privacy = LegalDocument::create(['slug' => 'privacy-policy', 'title' => 'Privacy Policy', 'is_active' => true, 'content' => '<h2>1. Intro</h2>', 'sections' => [['heading' => 'Stale', 'content' => 'x']]]);
+        $terms = LegalDocument::create(['slug' => 'terms-of-use', 'title' => 'Terms of Use', 'is_active' => true, 'content' => '<p>Unused body</p>', 'sections' => [['heading' => 'Part one', 'content' => 'x']]]);
+        $banner = PageBanner::create(['page_key' => 'privacy-policy', 'page_name' => 'Privacy Policy', 'banner_heading' => 'Privacy Policy', 'banner_image' => '/storage/banners/old.jpg', 'is_active' => true]);
+
+        $html = $this->actingAs($this->admin)->get(route('admin.legal-documents.edit', $privacy))->assertOk()->getContent();
+        $this->assertStringContainsString('Document text', $html);
+        $this->assertStringNotContainsString('Parts of the document', $html);
+
+        $html = $this->actingAs($this->admin)->get(route('admin.legal-documents.edit', $terms))->assertOk()->getContent();
+        $this->assertStringContainsString('Parts of the document', $html);
+        $this->assertStringNotContainsString('Unused body', $html);
+
+        // The banner picture is changed right here, on the page's banner.
+        $this->actingAs($this->admin)->put(route('admin.legal-documents.update', $privacy), [
+            'title' => 'Privacy Policy', 'content' => '<h2>1. Intro</h2>', 'is_active' => '1',
+            'banner_file' => UploadedFile::fake()->image('new.jpg', 1920, 600),
+        ])->assertRedirect();
+        $this->assertStringStartsWith('/storage/banners/', $banner->fresh()->banner_image);
+        $this->assertNotSame('/storage/banners/old.jpg', $banner->fresh()->banner_image);
+        $this->assertSame([['heading' => 'Stale', 'content' => 'x']], $privacy->fresh()->sections, 'parts the editor does not show are kept');
+
+        // Removing every part empties the document.
+        $this->actingAs($this->admin)->put(route('admin.legal-documents.update', $terms), ['title' => 'Terms of Use', 'sections_shown' => '1', 'is_active' => '1'])->assertRedirect();
+        $this->assertSame([], $terms->fresh()->sections);
+        $this->assertSame('<p>Unused body</p>', $terms->fresh()->content);
+    }
+
+    public function test_the_header_and_footer_menus_open_in_the_menu_editor(): void
+    {
+        $this->artisan('content:pages')->assertSuccessful();
+        $header = ContentPage::where('slug', 'header')->firstOrFail();
+        $footer = ContentPage::where('slug', 'footer')->firstOrFail();
+
+        $html = $this->actingAs($this->admin)->get(route('admin.content-pages.edit', $header))->assertOk()->getContent();
+        $this->assertStringContainsString('menuBuilder(true)', $html);
+        $this->assertStringContainsString('<datalist id="menu-addresses">', $html);
+        $this->assertStringContainsString('value="/acmi"', $html, 'pages can be picked as addresses');
+        if (env('DUMP_MENU_EDITOR')) {
+            file_put_contents(storage_path('menu-editor.html'), $html);
+        }
+
+        $html = $this->actingAs($this->admin)->get(route('admin.content-pages.edit', $footer))->assertOk()->getContent();
+        $this->assertStringContainsString('menuBuilder(false)', $html);
+        if (env('DUMP_MENU_EDITOR')) {
+            file_put_contents(storage_path('footer-editor.html'), $html);
+        }
     }
 }

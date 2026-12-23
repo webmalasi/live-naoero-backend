@@ -64,7 +64,7 @@ class AdminPanelTest extends TestCase
 
         $response = $this->actingAs($user)->get(route('admin.dashboard'));
         $response->assertStatus(200);
-        $response->assertSee('Executive Flight Operations Dashboard');
+        $response->assertSee('Executive Flight Operations Dashboard')->assertSee('Needs attention')->assertSee('Takings per day');
     }
 
     public function test_user_management_index_renders(): void
@@ -110,5 +110,17 @@ class AdminPanelTest extends TestCase
         $response->assertStatus(200);
         $response->assertSee('PostgreSQL');
         $response->assertSee('Redis In-Memory Engine');
+    }
+
+    public function test_the_navbar_shows_the_job_title_saved_on_the_profile(): void
+    {
+        $user = User::factory()->create(['status' => 'active', 'name' => 'Ana Admin']);
+        $user->assignRole('Super Admin');
+
+        $this->actingAs($user)->put(route('admin.profile.update'), ['name' => 'Ana Admin', 'email' => $user->email, 'job_title' => 'Naoero Admin'])
+            ->assertSessionHasNoErrors();
+
+        $this->actingAs($user->fresh())->get(route('admin.profile.edit'))->assertOk()
+            ->assertSeeInOrder(['Ana Admin', 'Naoero Admin', 'Signed in as', 'Super Admin']);
     }
 }

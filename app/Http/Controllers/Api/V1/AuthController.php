@@ -21,6 +21,7 @@ use App\Services\Auth\Usernames;
 use App\Services\Auth\ZenithCustomers;
 use App\Services\Flights\FlightConfigService;
 use App\Services\Logging\ServerLog;
+use App\Services\Notifications\CustomerNotices;
 use App\Services\Reference\ReferenceService;
 use App\Services\Support\Js;
 use Illuminate\Http\JsonResponse;
@@ -413,6 +414,9 @@ class AuthController extends ApiController
 
             return $count;
         });
+
+        app(CustomerNotices::class)->send($customer->id, 'password_changed', 'Your password was changed',
+            ($signedOut > 0 ? "Your other devices were signed out ({$signedOut}). " : '')."If this wasn't you, reset your password straight away and contact us.");
 
         return $this->json(['ok' => true, 'otherSessionsSignedOut' => $signedOut, 'message' => 'Your password has been changed.']);
     }

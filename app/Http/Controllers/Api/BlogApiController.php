@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
 use App\Models\Post;
+use Carbon\Carbon;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
@@ -32,6 +33,18 @@ class BlogApiController extends Controller
                     ->orWhere('content', 'like', "%{$search}%")
                     ->orWhere('author', 'like', "%{$search}%");
             });
+        }
+
+        // Archives: "October 2025" or "2025-10" lists that month's posts.
+        if ($month = trim((string) $request->query('month'))) {
+            try {
+                $start = preg_match('/^\d{4}-\d{1,2}$/', $month)
+                    ? Carbon::createFromFormat('Y-n-d', $month.'-01')->startOfMonth()
+                    : Carbon::parse('1 '.$month)->startOfMonth();
+                $query->whereBetween('published_at', [$start, $start->copy()->endOfMonth()]);
+            } catch (\Throwable) {
+                // An unreadable month filters nothing.
+            }
         }
 
         $perPage = $request->integer('per_page', 9);

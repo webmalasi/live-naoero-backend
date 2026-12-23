@@ -154,7 +154,7 @@
             </div>
 
             <div>
-                <textarea name="quote" 
+                <textarea data-no-editor="true" name="quote" 
                           rows="6" 
                           placeholder="Describe the passenger flight experience and feedback..." 
                           required

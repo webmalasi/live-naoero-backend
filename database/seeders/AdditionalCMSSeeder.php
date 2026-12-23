@@ -160,7 +160,7 @@ class AdditionalCMSSeeder extends Seeder
                 'file_url' => 'https://nauruair.com/schedules/NS26-NW27-Schedule.pdf',
                 'effective_from' => '2026-07-02',
                 'effective_until' => '2027-01-04',
-                'notes' => "Schedules published on the website are to be used as a guide only, as flights and times are subject to change.\nImportant Notice: Flights between Tarawa and Kiritimati (ON123 & ON124) will operate via Apia (tech stop only) temporarily.",
+                'notes' => "Schedules published on the website are to be used as a guide only, as flights and times are subject to change.",
                 'alert_notice' => 'Runway works are expected to resume at Naoero International Airport between June - September 2026. Scheduled services may be subject to schedule modification.',
                 'is_active' => true,
                 'sort_order' => 1,

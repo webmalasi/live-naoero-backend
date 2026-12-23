@@ -47,6 +47,19 @@
         </div>
     </div>
 
+    @php($websitePath = $page?->path ?: '/'.$legalDocument->slug)
+    <div class="p-4 rounded-2xl bg-sky-50 border border-sky-200 text-sm text-sky-900 space-y-1">
+        <div class="font-bold">What the website shows on <a href="{{ rtrim(config('naoero.website_url', 'https://napacificbridge.info'), '/') . $websitePath }}" target="_blank" class="underline font-mono">{{ $websitePath }}</a></div>
+        @if($legalDocument->showsBodyOnWebsite())
+            <div>The banner below, then the <b>Document text</b> (section 2). Each main heading in the text starts a new card on the page.</div>
+        @else
+            <div>The banner below, then the <b>parts</b> in section 2, each as its own card, all open.</div>
+        @endif
+        @if($page)
+            <div>The words before and after the document (introduction, closing lines, notes) are on the same page in <a href="{{ route('admin.content-pages.edit', $page) }}" class="underline font-bold">Website &amp; App Pages &rarr; {{ $page->title }}</a>, where these parts can also be edited.</div>
+        @endif
+    </div>
+
     <form method="POST" action="{{ route('admin.legal-documents.update', $legalDocument) }}" enctype="multipart/form-data" class="space-y-6">
         @csrf
         @method('PUT')
@@ -55,7 +68,7 @@
         <div class="naoero-card p-6 bg-white border border-slate-200 shadow-sm space-y-5">
             <h2 class="text-base font-bold text-navy border-b border-slate-100 pb-2 flex items-center gap-2">
                 <span class="w-2 h-2 rounded-full bg-navy"></span>
-                <span>1. General Information & Banner Headers</span>
+                <span>1. Title, banner, contact and PDF</span>
             </h2>
 
             <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -94,7 +107,22 @@
                 <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">
                     Banner Subheading / Intro Line
                 </label>
-                <textarea name="subheading" rows="2" placeholder="Brief introductory summary shown on the top hero banner..." class="w-full px-3.5 py-2.5 text-sm rounded-xl border border-slate-200 focus:ring-2 focus:ring-navy">{{ old('subheading', $legalDocument->subheading) }}</textarea>
+                <textarea data-no-editor="true" name="subheading" rows="2" placeholder="Brief introductory summary shown on the top hero banner..." class="w-full px-3.5 py-2.5 text-sm rounded-xl border border-slate-200 focus:ring-2 focus:ring-navy">{{ old('subheading', $legalDocument->subheading) }}</textarea>
+            </div>
+
+            @php($bannerPicture = $banner?->banner_image ?: $legalDocument->banner_image)
+            <div class="flex flex-col sm:flex-row sm:items-center gap-4" x-data="{ preview: null }">
+                <div class="w-full sm:w-56 aspect-[16/7] shrink-0 rounded-xl overflow-hidden border border-slate-200 bg-slate-100">
+                    <template x-if="preview"><img :src="preview" alt="" class="w-full h-full object-cover"></template>
+                    @if($bannerPicture)
+                        <img x-show="!preview" src="{{ \Illuminate\Support\Str::startsWith($bannerPicture, ['http://', 'https://']) ? $bannerPicture : asset(ltrim($bannerPicture, '/')) }}" alt="" class="w-full h-full object-cover">
+                    @endif
+                </div>
+                <div class="flex-1">
+                    <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">Banner Picture</label>
+                    <input type="file" name="banner_file" accept="image/png,image/jpeg,image/webp" @change="preview = $event.target.files[0] ? URL.createObjectURL($event.target.files[0]) : null" class="w-full px-3.5 py-2 text-sm rounded-xl border border-slate-200 file:mr-4 file:py-1 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-bold file:bg-navy/10 file:text-navy">
+                    <p class="text-[11px] text-slate-400 mt-1">The wide picture at the top of the page (at least 1920 × 600). It is the same picture as under Page Banners.</p>
+                </div>
             </div>
 
             <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
@@ -131,19 +159,21 @@
 
             <div>
                 <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">Document Short Summary</label>
-                <textarea name="summary" rows="2" placeholder="Short description of this legal policy..." class="w-full px-3.5 py-2.5 text-sm rounded-xl border border-slate-200 focus:ring-2 focus:ring-navy">{{ old('summary', $legalDocument->summary) }}</textarea>
+                <textarea data-no-editor="true" name="summary" rows="2" placeholder="Short description of this legal policy..." class="w-full px-3.5 py-2.5 text-sm rounded-xl border border-slate-200 focus:ring-2 focus:ring-navy">{{ old('summary', $legalDocument->summary) }}</textarea>
             </div>
         </div>
 
-        <!-- Card 2: Interactive Visual Policy Clauses & Sections Builder -->
+        @if(! $legalDocument->showsBodyOnWebsite())
+        <!-- Card 2: the parts of the document, all open -->
+        <input type="hidden" name="sections_shown" value="1">
         <div class="naoero-card p-6 bg-white border border-slate-200 shadow-sm space-y-5">
             <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 border-b border-slate-100 pb-3">
                 <div>
                     <h2 class="text-base font-bold text-navy flex items-center gap-2">
                         <span class="w-2 h-2 rounded-full bg-accent"></span>
-                        <span>2. Policy Sections & Structured Clauses (Visual Editor)</span>
+                        <span>2. Parts of the document (<span x-text="sections.length"></span>)</span>
                     </h2>
-                    <p class="text-xs text-slate-500 mt-0.5">Add, edit, reorder, or delete policy sections. Each section will render with clean headings and structured text on the frontend.</p>
+                    <p class="text-xs text-slate-500 mt-0.5">Each part is one card on the website, in this order. Use the toolbar for bold, lists and links. A line that is bold from end to end (e.g. <b>Definitions</b>) is shown as a sub-heading.</p>
                 </div>
 
                 <button type="button" 
@@ -223,11 +253,8 @@
                             <label class="block text-[11px] font-bold text-slate-600 uppercase tracking-wider mb-1">
                                 Section Content / Clause Body
                             </label>
-                            <textarea :name="'sections[' + idx + '][content]'" 
-                                      x-model="sec.content" 
-                                      rows="4" 
-                                      placeholder="Write the detailed policy explanation, clauses, sub-points, or guidelines for this section..." 
-                                      class="w-full px-3.5 py-2.5 text-sm rounded-xl border border-slate-200 bg-white leading-relaxed focus:ring-2 focus:ring-navy"></textarea>
+                            <div x-rich="sec.content"></div>
+                            <input type="hidden" :name="'sections[' + idx + '][content]'" :value="sec.content">
                         </div>
                     </div>
                 </template>
@@ -244,18 +271,20 @@
             </div>
         </div>
 
-        <!-- Card 3: Full Document Body (WYSIWYG Rich Editor) -->
+        @else
+        <!-- Card 2: the whole document text, as the website shows it -->
         <div class="naoero-card p-6 bg-white border border-slate-200 shadow-sm space-y-4">
             <h2 class="text-base font-bold text-navy border-b border-slate-100 pb-2 flex items-center gap-2">
                 <span class="w-2 h-2 rounded-full bg-emerald-500"></span>
-                <span>3. Complete Document Body (WYSIWYG Rich Editor)</span>
+                <span>2. Document text</span>
             </h2>
-            <p class="text-xs text-slate-500">You can also provide the full formatted HTML document text with bold, lists, and links below.</p>
+            <p class="text-xs text-slate-500">Use the toolbar: <b>Heading 2</b> starts a new card on the website (e.g. "1. Introduction"), <b>Heading 3</b> a sub-heading inside it; bold, bullet and numbered lists, links and tables are kept as they are.</p>
 
             <div>
                 <textarea name="content" class="wysiwyg-editor" rows="8" placeholder="Enter complete formatted policy content here...">{{ old('content', $legalDocument->content) }}</textarea>
             </div>
         </div>
+        @endif
 
         <!-- Card 4: Publication & Submit -->
         <div class="naoero-card p-6 bg-white border border-slate-200 shadow-sm space-y-5">
@@ -281,3 +310,8 @@
     </form>
 </div>
 @endsection
+
+@push('scripts')
+{{-- The same editor as Website & App Pages: it stores the marked text the website and the app draw. --}}
+@include('admin.content_pages._rich_editor')
+@endpush

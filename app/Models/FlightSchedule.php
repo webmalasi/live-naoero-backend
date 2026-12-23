@@ -2,12 +2,14 @@
 
 namespace App\Models;
 
+use App\Services\Content\CleansAdminText;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Str;
 
 class FlightSchedule extends Model
 {
+    use CleansAdminText;
     use HasFactory;
 
     protected $fillable = [
@@ -20,6 +22,7 @@ class FlightSchedule extends Model
         'effective_until',
         'notes',
         'alert_notice',
+        'timetable',
         'is_active',
         'sort_order',
     ];
@@ -27,6 +30,7 @@ class FlightSchedule extends Model
     protected $casts = [
         'effective_from' => 'date',
         'effective_until' => 'date',
+        'timetable' => 'array',
         'is_active' => 'boolean',
         'sort_order' => 'integer',
     ];
@@ -60,5 +64,17 @@ class FlightSchedule extends Model
         }
 
         return null;
+    }
+
+    /**
+     * Fields the website and the app show as plain words or marked text.
+     *
+     * @return array{plain?: list<string>, marks?: list<string>}
+     */
+    protected function adminTextFields(): array
+    {
+        return [
+            'plain' => ['notes'],
+        ];
     }
 }

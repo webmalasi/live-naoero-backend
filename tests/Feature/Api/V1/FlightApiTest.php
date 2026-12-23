@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\Api\V1;
 
+use App\Services\Flights\UnbookableFares;
 use Illuminate\Support\Facades\DB;
 
 class FlightApiTest extends AppApiTestCase
@@ -52,6 +53,24 @@ class FlightApiTest extends AppApiTestCase
         $this->assertSame('2026-10-22T00:00:00', $sent['OriginDestinations'][0]['TargetDate']);
     }
 
+    public function test_a_fare_the_airline_refused_to_hold_is_left_out_for_a_while(): void
+    {
+        $refs = fn () => array_merge(...array_map(
+            fn ($j) => array_column($j['fares'], 'itineraryRef'),
+            $this->api('POST', 'flight-search', $this->search())->assertOk()->json('journeys'),
+        ));
+        $before = $refs();
+        $this->assertGreaterThan(1, count($before));
+
+        UnbookableFares::remember(UnbookableFares::keysFor(FakeZenith::fixture('search_owweb'), $before[0]));
+        $after = $refs();
+        $this->assertNotContains($before[0], $after);
+        $this->assertNotEmpty($after);
+
+        UnbookableFares::forget();
+        $this->assertEqualsCanonicalizing($before, $refs());
+    }
+
     public function test_invalid_searches_are_refused_before_zenith(): void
     {
         $this->api('POST', 'flight-search', $this->search(['legs' => [['origin' => 'BNE', 'destination' => 'SUV', 'date' => '2026-10-22']]]))
@@ -93,6 +112,21 @@ class FlightApiTest extends AppApiTestCase
 
         $this->zenith->failures['SearchFlights'] = 'down';
         $this->api('POST', 'flight-search', $this->search())->assertStatus(503)->assertJsonPath('error.code', 'unavailable');
+    }
+
+    public function test_a_day_with_nothing_to_sell_is_not_logged_as_a_warning(): void
+    {
+        $this->zenith->failures['SearchFlights'] = FakeZenith::error('NoFares', 'No eligible fare found for given availabilities');
+        $this->api('POST', 'flight-search', $this->search())->assertOk()->assertJsonPath('noResultsReason', 'NoFares');
+
+        $zenith = DB::table('server_logs')->where('source', 'zenith')->where('message', 'like', 'SearchFlights%')->get();
+        $this->assertSame(['info'], $zenith->pluck('level')->unique()->values()->all());
+        $this->assertSame('SearchFlights found nothing to sell', $zenith->first()->message);
+
+        DB::table('server_logs')->delete();
+        $this->zenith->failures['SearchFlights'] = FakeZenith::error('CallQuotaReached', 'Quota');
+        $this->api('POST', 'flight-search', $this->search())->assertStatus(429);
+        $this->assertTrue(DB::table('server_logs')->where('source', 'zenith')->where('level', 'warn')->where('message', 'SearchFlights rejected')->exists());
     }
 
     public function test_countries_come_from_zenith(): void

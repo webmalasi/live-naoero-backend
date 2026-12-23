@@ -10,6 +10,7 @@ use App\Services\Auth\AuthEvents;
 use App\Services\Auth\CustomerSessions;
 use App\Services\Auth\CustomerStore;
 use App\Services\Auth\ZenithCustomers;
+use App\Services\Notifications\CustomerNotices;
 use App\Services\Reference\ReferenceService;
 use App\Services\Support\Js;
 use Illuminate\Http\JsonResponse;
@@ -87,6 +88,7 @@ class ProfileController extends ApiController
         }
 
         $this->events->record('profile_update', true, $this->meta($request), $customer->id, $customer->zenith_login, implode(',', array_keys($update)));
+        $this->noticeProfileUpdated($customer->id, array_keys($update));
 
         return $this->json(['customer' => $this->customers->profile($customer->id)]);
     }
@@ -238,5 +240,29 @@ class ProfileController extends ApiController
         $this->events->record('account_removal_withdrawn', true, $this->meta($request), $customer->id, $customer->zenith_login);
 
         return $this->json(['ok' => true, 'request' => AccountDeletion::present($withdrawn), 'message' => 'Your request has been withdrawn. Your account stays open.']);
+    }
+
+    /**
+     * A record in the customer's inbox of what was changed (not pushed: they just did it).
+     *
+     * @param  list<string>  $fields
+     */
+    private function noticeProfileUpdated(string $customerId, array $fields): void
+    {
+        $names = array_values(array_unique(array_filter(array_map(fn (string $f) => match ($f) {
+            'title', 'firstName', 'middleName', 'lastName' => 'name',
+            'phone', 'phoneCountry' => 'phone number',
+            'birthDate' => 'date of birth',
+            'address' => 'address',
+            'passport' => 'passport details',
+            'emergencyContact' => 'emergency contact',
+            default => null,
+        }, $fields))));
+        if ($names === []) {
+            return;
+        }
+        $list = count($names) > 1 ? implode(', ', array_slice($names, 0, -1)).' and '.end($names) : $names[0];
+        app(CustomerNotices::class)->send($customerId, 'profile_updated', 'Your profile was updated',
+            'Your '.$list.' '.(count($names) > 1 ? 'were' : 'was').' saved. If this wasn\'t you, change your password straight away.', push: false);
     }
 }

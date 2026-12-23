@@ -26,6 +26,7 @@ class CustomerNotices
         'bookings' => 'Bookings',
         'shop' => 'Shop orders',
         'account' => 'Account',
+        'general' => 'News & updates',
     ];
 
     /** Every notice type: its category and what the app opens for it. */
@@ -69,6 +70,10 @@ class CustomerNotices
         // The account.
         'account_deletion_requested' => ['account', null],
         'account_deletion_declined' => ['account', null],
+        'password_changed' => ['account', null],
+        'profile_updated' => ['account', null],
+        // General notifications staff send to every customer (CustomerAnnouncements).
+        'announcement' => ['general', 'link'],
     ];
 
     public function __construct(private readonly ServerLog $log) {}
@@ -91,6 +96,7 @@ class CustomerNotices
         ?string $pnr = null,
         ?string $shopOrderId = null,
         ?string $dedupeKey = null,
+        bool $push = true,
     ): bool {
         try {
             $bookingId = $pnr ? DB::table('bookings')->where('customer_id', $customerId)->where('pnr', strtoupper($pnr))->value('id') : null;
@@ -115,7 +121,7 @@ class CustomerNotices
 
             return false;
         }
-        if ($saved) {
+        if ($saved && $push) {
             $this->push($id);
         }
 
@@ -149,6 +155,8 @@ class CustomerNotices
             'shop_return' => ($row->shop_order_id ?? null) ? array_filter(['screen' => 'shop_return', 'orderId' => $row->shop_order_id, 'returnId' => $data['returnId'] ?? null]) : null,
             'support_request' => isset($data['requestId']) ? array_filter(['screen' => 'support_request', 'requestId' => $data['requestId'], 'orderId' => $row->shop_order_id ?? null]) : null,
             'product' => isset($data['productId']) ? array_filter(['screen' => 'product', 'productId' => (string) $data['productId'], 'variantId' => isset($data['variantId']) ? (string) $data['variantId'] : null]) : null,
+            // A general notification: the page it links to, on our site or elsewhere.
+            'link' => isset($data['url']) && is_string($data['url']) && $data['url'] !== '' ? ['screen' => 'link', 'url' => $data['url']] : null,
             default => null,
         };
     }

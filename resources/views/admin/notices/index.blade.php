@@ -84,7 +84,7 @@
                 <span class="w-2.5 h-2.5 rounded-full bg-accent animate-ping"></span>
                 <span class="text-xs font-bold text-accent-soft uppercase tracking-wider">Frontend Website Live Simulation</span>
             </div>
-            <span class="text-[11px] font-mono text-white/60">http://localhost:5173/naoero-airlines</span>
+            <span class="text-[11px] font-mono text-white/60">{{ rtrim(config('naoero.website_url', 'https://napacificbridge.info'), '/') }}</span>
         </div>
 
         <!-- Simulated Top Bar matching Frontend NoticeBar -->
@@ -109,6 +109,7 @@
                             <span class="font-semibold text-navy">
                                 : {{ $primaryLiveNotice->message }}
                             </span>
+                            <span class="text-[10px] font-bold text-navy/70 whitespace-nowrap">({{ $primaryLiveNotice->pages_text }})</span>
                             @if($primaryLiveNotice->link)
                                 <a href="{{ $primaryLiveNotice->link }}" class="text-[11px] underline font-bold text-navy hover:text-blue-900 ml-1">
                                     [Learn More &rarr;]
@@ -270,6 +271,10 @@
                                 <span class="w-1.5 h-1.5 rounded-full bg-slate-400"></span>
                             @endif
                             <span>{{ $notice->status_text }}</span>
+                        </span>
+
+                        <span class="text-[11px] font-bold text-navy bg-navy-50 px-2 py-0.5 rounded border border-navy/20" title="Where this ticker runs">
+                            📍 {{ $notice->pages_text }}
                         </span>
 
                         @if($notice->priority > 0)

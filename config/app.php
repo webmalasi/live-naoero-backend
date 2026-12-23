@@ -55,6 +55,11 @@ return [
     'url' => env('APP_URL', 'http://localhost'),
 
     /*
+    | The public website (links in customer notifications point at it).
+    */
+    'website_url' => env('WEBSITE_URL', 'https://napacificbridge.info'),
+
+    /*
     |--------------------------------------------------------------------------
     | Application Timezone
     |--------------------------------------------------------------------------

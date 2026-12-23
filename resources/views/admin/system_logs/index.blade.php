@@ -6,7 +6,7 @@
 @php
     $when = fn ($v) => $v ? \Carbon\Carbon::parse($v)->timezone(config('app.timezone'))->format('j M, H:i:s') : '—';
     $levelTag = fn ($l) => ['error' => 'failed', 'warn' => 'warning'][$l] ?? 'info';
-    $tabs = ['api' => 'API & server', 'app' => 'Mobile app', 'logins' => 'Sign-ins & security'];
+    $tabs = ['api' => 'API & server', 'app' => 'Mobile app', 'payments' => 'Payment pages', 'logins' => 'Sign-ins & security'];
 @endphp
 <div class="max-w-7xl mx-auto space-y-6">
     <div>
@@ -21,9 +21,13 @@
                 <a href="{{ route('admin.system-logs.index', ['tab' => $k]) }}" class="px-3.5 py-2 rounded-lg text-xs font-bold {{ $tab === $k ? 'bg-navy text-white shadow-sm' : 'text-slate-600 hover:bg-slate-100' }}">{{ $label }}</a>
             @endforeach
         </div>
-        <div class="flex gap-2 text-xs text-slate-500">
+        <div class="flex flex-wrap gap-2 text-xs text-slate-500">
             <span class="font-bold">Last 24 hours:</span>
-            @if ($tab === 'logins')
+            @if ($tab === 'payments')
+                @php $problems = $summary->sum(); @endphp
+                <span class="{{ $problems ? 'text-rose-700' : 'text-emerald-700' }} font-bold">{{ $problems }} payment page {{ $problems === 1 ? 'problem' : 'problems' }}</span>
+                @foreach ($summary as $event => $n)<span class="text-slate-600">{{ \App\Services\Logging\PaymentPageLogs::LABELS[$event] ?? $event }}: <b>{{ $n }}</b></span>@endforeach
+            @elseif ($tab === 'logins')
                 <span class="text-emerald-700 font-bold">{{ $summary[1] ?? $summary['1'] ?? $summary[true] ?? 0 }} succeeded</span><span class="text-rose-700 font-bold">{{ $summary[0] ?? $summary['0'] ?? 0 }} failed</span>
             @else
                 @foreach (['info' => 'text-slate-600', 'warn' => 'text-orange-600', 'error' => 'text-rose-700'] as $lv => $cls)
@@ -35,19 +39,30 @@
 
     <form method="GET" class="naoero-card p-4 grid grid-cols-1 md:grid-cols-5 gap-2.5">
         <input type="hidden" name="tab" value="{{ $tab }}">
-        <input name="search" value="{{ request('search') }}" placeholder="{{ $tab === 'api' ? 'Message, path, customer email or request id' : ($tab === 'app' ? 'Event, message, device id or customer email' : 'Email, IP or detail') }}" class="md:col-span-2 rounded-xl border border-slate-200 px-3 py-2 text-sm">
+        <input name="search" value="{{ request('search') }}" placeholder="{{ $tab === 'api' ? 'Message, path, customer email or request id' : ($tab === 'app' ? 'Event, message, device id or customer email' : ($tab === 'payments' ? 'PNR, address, host, error, device id or customer email' : 'Email, IP or detail')) }}" class="md:col-span-2 rounded-xl border border-slate-200 px-3 py-2 text-sm">
+        @if ($tab === 'payments')
+        <select name="level" class="rounded-xl border border-slate-200 px-3 py-2 text-sm">
+            <option value="">Every kind</option>
+            @foreach (\App\Services\Logging\PaymentPageLogs::LABELS as $k => $v)<option value="{{ $k }}" @selected(request('level') === $k)>{{ $v }}</option>@endforeach
+        </select>
+        <select name="source" class="rounded-xl border border-slate-200 px-3 py-2 text-sm">
+            <option value="">Problems only</option>
+            <option value="all" @selected(request('source') === 'all')>Every payment page event</option>
+        </select>
+        @else
         <select name="level" class="rounded-xl border border-slate-200 px-3 py-2 text-sm">
             <option value="">{{ $tab === 'logins' ? 'Any result' : 'Any level' }}</option>
             @foreach ($tab === 'logins' ? ['success' => 'Succeeded', 'failed' => 'Failed'] : ['error' => 'Errors', 'warn' => 'Warnings', 'info' => 'Info', 'debug' => 'Debug'] as $k => $v)
                 <option value="{{ $k }}" @selected(request('level') === $k)>{{ $v }}</option>
             @endforeach
         </select>
-        @if ($tab !== 'app')
+        @endif
+        @if ($tab === 'api' || $tab === 'logins')
             <select name="source" class="rounded-xl border border-slate-200 px-3 py-2 text-sm">
                 <option value="">{{ $tab === 'logins' ? 'Every event' : 'Every source' }}</option>
                 @foreach ($sources as $s)<option value="{{ $s }}" @selected(request('source') === $s)>{{ ucfirst(str_replace('_', ' ', $s)) }}</option>@endforeach
             </select>
-        @else
+        @elseif ($tab === 'app')
             <div></div>
         @endif
         <button class="px-4 py-2 rounded-xl bg-navy text-white text-xs font-bold">Filter</button>
@@ -75,6 +90,11 @@
                         @empty
                             <tr><td colspan="6" class="px-4 py-12 text-center text-slate-400">Nothing logged.</td></tr>
                         @endforelse
+                    </tbody>
+                @elseif ($tab === 'payments')
+                    <thead class="bg-slate-50 text-[10px] uppercase tracking-wider text-slate-500"><tr><th class="px-4 py-2.5 text-left">Phone time</th><th class="px-4 py-2.5 text-left">What happened</th><th class="px-4 py-2.5 text-left">Address &amp; error</th><th class="px-4 py-2.5 text-left">Booking / order</th><th class="px-4 py-2.5 text-left">Device</th><th class="px-4 py-2.5 text-left">Customer</th></tr></thead>
+                    <tbody class="divide-y divide-slate-100">
+                        @include('admin.system_logs._payment_rows', ['rows' => $rows, 'showCustomer' => true])
                     </tbody>
                 @elseif ($tab === 'app')
                     <thead class="bg-slate-50 text-[10px] uppercase tracking-wider text-slate-500"><tr><th class="px-4 py-2.5 text-left">Phone time</th><th class="px-4 py-2.5 text-left">Level</th><th class="px-4 py-2.5 text-left">Event</th><th class="px-4 py-2.5 text-left">Message</th><th class="px-4 py-2.5 text-left">Device</th><th class="px-4 py-2.5 text-left">Customer</th></tr></thead>

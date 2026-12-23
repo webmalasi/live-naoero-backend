@@ -57,6 +57,18 @@
             "button_label": "View Travel Classes"
         },
         {
+            "key": "travel-classes",
+            "type": "image_text",
+            "show_on": "website",
+            "subheading": "Economy & Business",
+            "heading": "Travel Classes",
+            "body": "Find out more about our full-service experience in Economy and Business Class, from check-in and boarding to meals, baggage allowances and lounge access.",
+            "image": "seed:travel-classes/business.jpg",
+            "image_alt": "Cabin crew welcoming passengers on board",
+            "button_label": "View Travel Classes",
+            "button_url": "/on-board/travel-classes"
+        },
+        {
             "key": "quick-links",
             "type": "links",
             "show_on": "website",

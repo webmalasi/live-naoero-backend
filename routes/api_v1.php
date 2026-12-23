@@ -7,6 +7,8 @@ use App\Http\Controllers\Api\V1\CancellationController;
 use App\Http\Controllers\Api\V1\DeviceController;
 use App\Http\Controllers\Api\V1\DocsController;
 use App\Http\Controllers\Api\V1\FlightController;
+use App\Http\Controllers\Api\V1\GuestBookingController;
+use App\Http\Controllers\Api\V1\GuestCheckoutController;
 use App\Http\Controllers\Api\V1\NotificationController;
 use App\Http\Controllers\Api\V1\ProfileController;
 use App\Http\Controllers\Api\V1\RefundRequestController;
@@ -17,6 +19,8 @@ use App\Http\Controllers\Api\V1\TravellerController;
 use App\Http\Controllers\Api\V1\TripChangeController;
 use App\Http\Controllers\Api\V1\ZenithEventController;
 use App\Http\Middleware\AuthenticateCustomer;
+use App\Http\Middleware\AuthenticateGuest;
+use App\Http\Middleware\RecordGuestLookup;
 use App\Http\Middleware\RecordZenithCall;
 use App\Http\Middleware\RequireAppToken;
 use Illuminate\Support\Facades\Route;
@@ -45,6 +49,23 @@ Route::middleware(RequireAppToken::class)->group(function () {
     // What the app needs to ask Apple or Google for a push token.
     Route::get('push/config', [DeviceController::class, 'config'])->name('api.v1.push.config');
 });
+// The website's /return-main: a booking without signing in. Limits are in GuestBookings.
+Route::post('guest/bookings/find', [GuestBookingController::class, 'find'])->middleware(RecordGuestLookup::class)->name('api.v1.guest.bookings.find');
+
+// The app's "Continue as guest": a token for one checkout, then the same
+// booking and payment actions as for an account, with X-Guest-Token.
+Route::post('guest/checkouts', [GuestCheckoutController::class, 'start'])->middleware(RequireAppToken::class)->name('api.v1.guest.checkouts.start');
+Route::middleware([RequireAppToken::class, AuthenticateGuest::class])->prefix('guest/checkout')->name('api.v1.guest.checkout.')->group(function () {
+    Route::post('bookings/prepare', [BookingController::class, 'prepare'])->name('bookings.prepare');
+    Route::post('bookings', [BookingController::class, 'store'])->name('bookings.store');
+    Route::get('bookings/{pnr}', [BookingController::class, 'show'])->name('bookings.show');
+    Route::get('bookings/{pnr}/payment-options', [BookingController::class, 'paymentOptions'])->name('bookings.payment-options');
+    Route::post('bookings/{pnr}/payments', [BookingController::class, 'startPayment'])->name('bookings.payments');
+    Route::post('bookings/{pnr}/payments/{paymentId}', [BookingController::class, 'finishPayment'])->name('bookings.payments.result');
+    Route::post('bookings/{pnr}/confirmation', [BookingController::class, 'confirmation'])->middleware('throttle:10,1')->name('bookings.confirmation');
+    Route::get('bookings/{pnr}/flight-status', [TripChangeController::class, 'flightStatus'])->name('bookings.flight-status');
+});
+
 Route::get('reference/countries', [FlightController::class, 'countries'])->name('api.v1.countries');
 Route::get('reference/phone-codes', [FlightController::class, 'phoneCodes'])->name('api.v1.phone-codes');
 Route::get('reference/value-code-lists', [FlightController::class, 'valueCodeLists'])->name('api.v1.value-code-lists');

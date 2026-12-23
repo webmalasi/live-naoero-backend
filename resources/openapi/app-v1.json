@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "Naoero Airlines API",
-    "version": "1.26.0",
+    "version": "1.28.0",
     "description": "\nThe Naoero API sits between the Naoero Airlines clients (the mobile app now, the website next) and the airline's\n**Zenith Sales API**. It holds the Zenith key, validates every request, keeps customer records in PostgreSQL and logs\nevery call. Clients never call Zenith directly.\n\n**Base URL:** `https://api.napacificbridge.info` (app API under `/api/v1`, website content API under `/api`). The earlier address `https://naoero.37.60.224.111.nip.io` serves the same backend for older app builds.\n\n## Conventions\n- JSON in and out (`Content-Type: application/json`), except the profile photo (raw image bytes).\n- Dates are `YYYY-MM-DD`; timestamps are ISO 8601 UTC. Flight times are **local airport times** without a zone.\n- Every error has the same shape: `{ \"error\": { \"code\": \"...\", \"message\": \"...\" } }`. `message` is always safe to\n  show to a customer; branch on `code`. Booking validation errors also carry `problems` (field-level).\n- Every response carries an `X-Request-Id` header; quote it when reporting a problem (it finds the request in the\n  server logs).\n- Rate-limited responses (429) carry `Retry-After` (seconds).\n\n## Authentication (shared by the app and the website)\n1. **Sign up** (`POST /api/v1/auth/signup`) or **log in** (`POST /api/v1/auth/login`). Both return an access token and a\n   refresh token.\n2. Send the access token as `Authorization: Bearer <accessToken>` on protected endpoints. It lasts **15 minutes**.\n3. Before it expires (or on a 401 `unauthenticated`), call `POST /api/v1/auth/refresh` with the refresh token. You get\n   a **new pair**; the old refresh token stops working immediately (rotation). Presenting an already-used refresh token\n   ends that whole session (theft protection), answering 401 `session_expired`.\n4. A session lasts 7 days after its last refresh, and 30 days at most; then the user logs in again.\n5. `POST /api/v1/auth/logout` ends this session, the other sessions, or all of them.\n\n**Website note:** keep the refresh token server-side or in an `HttpOnly`, `Secure`, `SameSite` cookie set by the\nwebsite's own backend, never in `localStorage`. Accounts are shared: a customer created on the website can log in to\nthe app and vice versa (one Zenith customer, one Naoero record).\n\n**Passwords** are checked by Zenith only and are never stored by this API in any form. Zenith compares passwords\nwithout regard to letter case. Login only reaches Zenith for emails already registered here.\n\n## Bookings and payment\n`POST /api/v1/bookings/prepare` (confirm fare, get the passenger form) → `POST /api/v1/bookings` (create, seats held until\n`timeLimit`) → `POST /api/v1/bookings/{pnr}/payments` (open the airline's payment page) → the page redirects to one of\nthe return addresses → `POST /api/v1/bookings/{pnr}/payments/{paymentId}` (the API asks Zenith whether tickets were issued).\nThe client's report of the payment result is never trusted as proof of payment.\n\n\n## After booking (1.11.0)\nEvery amount comes from the airline (Zenith); clients only show it and collect payment. Never calculate a price in the client.\n\n**Change flights** `GET /api/v1/bookings/{pnr}/change` (what can change) → `POST …/change/search` (new date) →\n`POST …/change/quote` (the airline's price: its own lines such as `Penalty`, plus the fare difference, never negative) →\n`POST …/change` (holds the new flights; the old ones stay) → `POST /api/v1/bookings/{pnr}/payments` with the amount in\n`booking.pendingChange.amountDue`. **Always call payments, even when it is 0**: the change is only confirmed when the\nairline issues the new tickets; otherwise it lapses at `pendingChange.timeLimit`. `DELETE …/change` keeps the original\nflights. A cheaper new flight is not refunded (the original price is kept). Paid extras follow the airline's rules:\nexchangeable ones move to the new flights, refundable ones reduce the amount, others are lost; the quote and the amount\ndue already include this.\n\n**Add a trip** `POST …/add-trip/search` → `POST …/add-trip/quote` → `POST …/add-trip` → pay the booking's `amountDue`.\n\n**Extras after booking** (bags, seats): `GET/POST …/extras`, then pay `amountDue` when it is above 0. A cheaper seat or a\nremoved paid extra is not refunded.\n\n**Passenger details** `GET/POST …/passengers`: contact details and travel documents; names cannot change online.\n\n**Split** `POST …/split`: passengers move to a booking of their own (returned as `newBooking`, also listed in My Trips).\n\n**Check-in** `GET …/check-in` → `POST …/check-in` with a group; boarding passes are links in `boardingPasses`.\nWhen the airline does not allow web check-in (fare or route), each passenger carries the airline's reasons.\n\n**Flight status** `GET …/flight-status`: from the airline's departure boards, from the day before each flight.\n\n**Refunds**: tickets are non-refundable; use `POST …/refund-requests` (reviewed by staff). Cancelling with a credit\n(MCO) is not available online.\n\n\n## Phone numbers (1.14.0)\nEvery phone number is validated for its country (Google libphonenumber) and stored and returned in **E.164**\n(`+919899765000`), the format Zenith and SMS gateways use. Send the number as typed or in E.164; with it, send the\ncountry picked in the phone picker (`phoneCountry`, ISO code) so numbers typed without their code, and shared codes\n(+1 United States / Canada, +44...), are read correctly. Mobile numbers (sign-up, profile, a passenger's mobile phone)\nmust be able to receive text messages: landlines are refused. Build the picker from `GET /api/v1/reference/phone-codes`\n(every country with its flag and dialling code).\n\n## Ways to pay (1.15.0)\nAsk `GET /api/v1/bookings/{pnr}/payment-options` for what the airline offers now in the booking's currency, show them, and send the chosen `code` as `fop` to `POST /api/v1/bookings/{pnr}/payments`. The list comes from the airline's configuration, so an option it adds appears without a new app release. Without `fop`, the airline's first option is used.\n\n## Flight notices (1.16.0)\nWhen the airline changes a flight's time, cancels a flight or moves passengers to another flight (and ticks \"notify passengers\"), Zenith posts the event to us, we reload the booking and add a notice for the customer who holds it. The app and the website show the same notices: poll `GET /api/v1/me/notifications/unread-count` for a badge (e.g. every minute while open, and on resume), open `GET /api/v1/me/notifications` to list them, and mark them read. Each notice has a `type` (`flight_time_change`, `flight_cancelled`, `flight_transfer`), a ready-to-show `title` and `body`, the booking's `pnr`, and `changes` with the flights before and after. The booking itself is already updated when the notice appears.\n\n## Self-service (1.17.0)\nWhat customers can do on their own with the airline's key:\n- **Cancel** (`GET/POST /bookings/{pnr}/cancel`, Zenith PrepareCancel / Cancel). An unpaid booking is released whole (`mode: booking`) or flight by flight (`mode: flights`); nothing is charged or refunded. A paid booking is cancelled with a refund (`mode: refund`) when the fare rules allow it: the amount goes to a **credit voucher** on the customer's account, never back to the card. Send the `refundAmount` you showed as `expectedRefund`; if the airline now quotes another amount nothing is done and `409 refund_changed` returns the new quote. Every attempt is recorded.\n- **Vouchers** (`GET /me/vouchers`, LoadMCOTickets): credit left by refunds and changes, with amount, status and expiry.\n- **Services sold on their own** (`GET /services`, `POST /services/purchase`, SearchServices / BuyServices): buying makes a booking of `kind: services`, paid with `POST /bookings/{pnr}/payments` like any booking.\n- **Undo check-in** (`POST /bookings/{pnr}/check-in/undo`, Uncheck): off unless the airline enables it (`check-in` answers `undo.available`). It cancels the flights for those passengers as a no-show, so `confirm: true` is required.\n- **Flown flights** (`GET /bookings/{pnr}/flown`, FlownCoupons): which coupons of the booking were flown.\n- **Seat calendar** (`GET /flight-calendar`, Calendar): per day of a month, `available` (HK), `waitlist` (HL) or `full`. Seats, not fares.\n- **Value codes** (`GET /reference/value-code-lists`, `GET /reference/value-codes/{name}`), and **health** now pings Zenith (`zenith.reachable`).\n\n## Flights and tickets (1.17.1)\nIn Zenith a booking's flights (seats in the inventory) and its tickets have separate lifecycles. Cancelling the flights of a paid booking releases the seats but **keeps the tickets open**, still worth their fare: they can be changed to another flight or refunded later. Such a booking has `status: cancelled` with `keptTickets` set (`amount`, `canChange`, `canRefund`): show \"Your flights are cancelled. Your tickets (amount) are still valid\" with Change flight and, when offered, Refund.\nFor a paid booking `GET /bookings/{pnr}/cancel` can offer two ways: `refund` (to a credit voucher, only when the airline lets the key refund to MCO) and `keep_ticket` (\"cancel flights only, keep the ticket value\", only when the airline enables it). `ticketValue` is what the open tickets are worth.\n\n## Shop inventory (1.18.0)\nMerchandise is stocked per **variant**: a size, a colour, or the product itself when it has no options. Every product has `options` (e.g. `[{\"name\": \"Size\", \"values\": [\"S\", \"M\", \"L\"]}]`) and `variants`, each with its own `id`, `sku`, `price`, `inStock`, `stockLeft` and `maxQuantity`.\n- When `hasVariants` is true, the customer picks a variant and the order line sends its `variantId`; without one the order is refused with 400 `variant_required`. A product without options has one variant: `variantId` can be left out.\n- Before checkout, `POST /shop/cart/check` returns today's price and how many can be bought of each line (`problem`: `out_of_stock`, `not_enough_stock`, `variant_required`, `product_unavailable`). Nothing is reserved until the order is placed.\n- Sold out? `POST /shop/stock-alerts` (signed in) asks to be told when it is back: the customer gets a `back_in_stock` notification (see Notifications) once, as soon as stock arrives.\n- Stock is managed by staff in the admin panel (Shop & Gift Cards → Inventory): adjustments, purchase orders received from suppliers, stock counts, and refunds putting items back in stock. Orders hold stock while awaiting payment, sell it when paid and release it when not paid in time.\n\n## Inbox and after the order (1.19.0)\n**Notifications** now cover the whole project, each with a `category` (`flights`, `bookings`, `shop`, `account`) and an `action` saying what to open:\n- Flights (from the airline): time changes, cancellations, transfers.\n- Bookings: reserved, payment failed, confirmed (tickets issued), expired, flight change held / cancelled / confirmed, trip added, extras updated, passenger details updated, checked in, check-in undone, refund request received, cancelled / refunded / flights cancelled.\n- Shop: order placed, paid, payment under review, cancelled, expired, refunded, gift card ready, every delivery step (packed, shipped, in transit, out for delivery, delivered, failed attempt), every return step, help replies, review replies, back in stock.\nEach step notifies once. List with `?category=`, page with `?before=` (`nextBefore`), badge from `unreadByCategory`.\n\n**Shop orders** (`GET /shop/orders/{id}`) now carry `delivery` (steps and every tracking update), `documents` (invoice and receipt links, valid 1 hour), `cancellation` (unpaid: cancelled; paid and not shipped, no gift card used: full refund to the card), `returnPolicy` and per-line `lines` (how many can be returned, review state), `returns`, `supportRequests` and `help`.\n- Returns and exchanges: `POST /shop/orders/{id}/returns` within the return window after delivery; staff approve (with instructions), receive (restocking), then refund or send the replacement.\n- Help: `POST /me/support-requests` (optionally about an order), a conversation with the shop team.\n- Reviews: buyers only (paid, merchandise shipped), once per product; `GET /shop/products/{id}/reviews` for the rating summary and reviews.\n\n## Push notifications (1.20.0)\nEvery new notice in the inbox is also pushed to the customer's phones: iPhones through Apple (APNs), Android through Firebase Cloud Messaging (only the delivery pipe). Device UIDs, push tokens and keys are kept in our database, not in the Zenith booking.\n- `GET /push/config`: whether pushes are on for iOS and Android, and the Firebase app settings an Android phone needs to get a token.\n- `PUT /me/devices/{uid}`: the app registers its install on every launch and sign-in, and whenever it gets a new token; also sets `pushEnabled` and `mutedCategories`.\n- `GET /me/devices`, `DELETE /me/devices/{uid}` (on sign-out).\nA phone gets pushes only while its sign-in session is active. Each push carries `notificationId`, `type`, `category`, `pnr`, `orderId` and `action` (JSON, as in the inbox), so tapping it opens the same screen.\n\n## Account deletion (1.21.0)\n`GET|POST|DELETE /me/delete-request`: the customer asks with a reason (`accountDeletionReasons`) and their password, and can withdraw. Nothing is deleted: staff disable the account in the admin panel (it can't sign in until re-enabled) or decline with a note the customer sees. `account_disabled` (403) is what a disabled account gets when signing in or using a session.\n\n## Usernames (1.22.0)\nCustomers choose a username (Zenith's Login: unique, fixed); several accounts can share an email. Sign-up takes `username`, `birthDate`, `acceptTerms` and `marketingOptIn`; `GET /auth/username-available` checks a username as it is typed; sign-in takes `username` or `email` (`several_accounts` when the email has more than one account); the password reset takes `email` and/or `username`. Profiles have `username` and `email`. Older apps without a username keep working.\n\n## Flight reminders (1.26.0)\nSome hours before a flight Zenith posts a `FlightReminder` event (address `flight-reminder`); every customer holding the booking gets a `flight_reminder` notice (category `flights`, action `booking`) and a push: \"Your flight is coming up\", naming the flight and its local departure time. `changes` is empty; nothing about the booking changed. No reminder is sent for a flight the booking no longer holds.",
     "contact": {
       "name": "Naoero Airlines"
@@ -42,6 +42,10 @@
     {
       "name": "Bookings",
       "description": "Booking and payment for the signed-in customer."
+    },
+    {
+      "name": "Guest checkout",
+      "description": "Booking and paying without an account (\"Continue as guest\"). Start a guest checkout for a `guestToken`, then use the same calls as for an account under `/api/v1/guest/checkout/bookings`, sending `X-Guest-Token` instead of a sign-in. Prefill and saved travellers are empty, and `saveTravellers` is ignored. The booking is verified with the first passenger's surname; a signed-in customer can later keep it on their account with POST /api/v1/bookings/find (reference and surname). Errors: `401 guest_session_expired` means start a new guest checkout."
     },
     {
       "name": "After booking",
@@ -1778,7 +1782,7 @@
             }
           },
           "409": {
-            "description": "Fare gone, a passenger already booked on this flight (see `pendingPnr`), or a partner airline has not confirmed.\n\nPossible `error.code` values: `offer_changed`, `passenger_already_booked`, `partner_not_confirmed`.",
+            "description": "Fare gone, the airline will not hold a seat in this fare (`fare_unavailable`: choose another fare; it is left out of searches for 30 minutes), a passenger already booked on this flight (see `pendingPnr`), or a partner airline has not confirmed.\n\nPossible `error.code` values: `offer_changed`, `fare_unavailable`, `passenger_already_booked`, `partner_not_confirmed`.",
             "content": {
               "application/json": {
                 "schema": {
@@ -9992,6 +9996,1000 @@
           }
         }
       }
+    },
+    "/api/v1/guest/bookings/find": {
+      "post": {
+        "tags": [
+          "Bookings"
+        ],
+        "summary": "A guest's booking (no sign-in)",
+        "operationId": "findGuestBooking",
+        "security": [],
+        "description": "Everything about a booking for a guest who is not signed in, from the three values in the address of the website's /return-main (SearchType, ReferenceNumber, TravelerSurname). Read only. The airline key stays on the server. The answer includes personal data of every passenger (documents, contacts, payments): never store or cache it. `sections` are ready to print; `zenith` is the airline's complete Booking; `booking` a short summary. A wrong surname and an unknown number get the same 404. Wrong tries are limited to 5 per number and 20 per network per 15 minutes, all calls to 120 per network; the booking can be opened until 30 days after its last flight. Every call is logged. A ready-made script: /guest-booking.js.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "referenceNumber",
+                  "travelerSurname"
+                ],
+                "properties": {
+                  "searchType": {
+                    "type": "string",
+                    "example": "TicketNumber",
+                    "description": "TicketNumber or PNR (other spellings such as ETTicketNumber and PnrCode are understood). When missing it is told from the number."
+                  },
+                  "referenceNumber": {
+                    "type": "string",
+                    "example": "1232415191663",
+                    "description": "13-digit ticket number, or the booking reference. Spaces and dashes are ignored."
+                  },
+                  "travelerSurname": {
+                    "type": "string",
+                    "example": "Tester",
+                    "description": "Surname of a passenger on the booking. Case, accents, spaces and punctuation are ignored."
+                  },
+                  "client": {
+                    "type": "object",
+                    "additionalProperties": true,
+                    "example": {
+                      "screen": "412x915",
+                      "timeZone": "Pacific/Nauru"
+                    },
+                    "description": "What the page knows about the browser, for the log only (optional)."
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The booking",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "booking": {
+                      "$ref": "#/components/schemas/BookingSummary"
+                    },
+                    "sections": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "key": {
+                            "type": "string",
+                            "enum": [
+                              "booking",
+                              "flights",
+                              "passengers",
+                              "tickets",
+                              "services",
+                              "price",
+                              "payments",
+                              "fareRules",
+                              "actions"
+                            ]
+                          },
+                          "title": {
+                            "type": "string",
+                            "example": "Flights"
+                          },
+                          "items": {
+                            "type": "array",
+                            "items": {
+                              "type": "object",
+                              "properties": {
+                                "title": {
+                                  "type": [
+                                    "string",
+                                    "null"
+                                  ]
+                                },
+                                "rows": {
+                                  "type": "array",
+                                  "items": {
+                                    "type": "object",
+                                    "properties": {
+                                      "label": {
+                                        "type": "string",
+                                        "example": "Departs (local time)"
+                                      },
+                                      "value": {
+                                        "type": "string",
+                                        "example": "Wed 2 Dec 2026, 06:20"
+                                      }
+                                    }
+                                  }
+                                },
+                                "links": {
+                                  "type": "array",
+                                  "items": {
+                                    "type": "object",
+                                    "properties": {
+                                      "label": {
+                                        "type": "string"
+                                      },
+                                      "url": {
+                                        "type": "string"
+                                      }
+                                    }
+                                  }
+                                }
+                              }
+                            }
+                          }
+                        }
+                      }
+                    },
+                    "zenith": {
+                      "type": "object",
+                      "additionalProperties": true,
+                      "description": "Zenith's Booking, complete: PnrInformation, Segments, Passengers, SpecialServices, SeatMaps, FareInfo, TicketInfo, MiscInfo."
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "invalid_request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "booking_not_found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "410": {
+            "description": "booking_expired: the trip ended over 30 days ago",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "too_many_attempts / busy (see Retry-After)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/guest/checkouts": {
+      "post": {
+        "tags": [
+          "Guest checkout"
+        ],
+        "summary": "Start a guest checkout",
+        "description": "For \"Continue as guest\". Returns a `guestToken` to send as `X-Guest-Token` on the guest checkout calls. Keep it on the device with the booking reference, to pay or reload the booking later. Sends `X-App-Token` when the server requires it. Limits: 30 per network per hour.",
+        "operationId": "startGuestCheckout",
+        "security": [],
+        "responses": {
+          "201": {
+            "description": "Guest checkout started.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "guestToken",
+                    "expiresAt"
+                  ],
+                  "properties": {
+                    "guestToken": {
+                      "type": "string",
+                      "description": "64 characters. Shown once; the server keeps only its hash."
+                    },
+                    "expiresAt": {
+                      "type": "string",
+                      "format": "date-time"
+                    }
+                  }
+                },
+                "example": {
+                  "guestToken": "<64 characters>",
+                  "expiresAt": "2027-01-03T10:00:00.000Z"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid app token.\n\nPossible `error.code` values: `unauthorized`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too many guest checkouts from this network.\n\nPossible `error.code` values: `too_many_attempts`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/guest/checkout/bookings/prepare": {
+      "post": {
+        "tags": [
+          "Guest checkout"
+        ],
+        "summary": "Start a booking for a selected fare (guest)",
+        "description": "As POST /api/v1/bookings/prepare, for a guest checkout (`X-Guest-Token`).\n\nZenith PrepareFlights confirms availability and the final price and lists the passenger data the airline requires for this route and these passengers. Returns the passenger form (build the UI from `form`, never hardcode fields), the confirmed price, values to pre-fill from the profile, and saved travellers with the passenger slots each can fill. The draft is valid 25 minutes. Limits: 30 per account per 15 minutes. The response includes `extras`: special services (meals, assistance, baggage & equipment, animals, seat preferences, lounge, a note), seat maps, paid extras such as extra baggage, mandatory fees and fare rules.",
+        "operationId": "guestPrepareBooking",
+        "security": [
+          {
+            "guestToken": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PrepareRequest"
+              },
+              "example": {
+                "offerRef": "<offer.ref from the search>",
+                "itineraryRef": "Itin_0"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Draft.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PreparedBooking"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The request body is invalid.\n\nPossible `error.code` values: `invalid_request`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing, unknown or expired guest token.\n\nPossible `error.code` values: `guest_session_expired`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "The fare is no longer available at this price: search again.\n\nPossible `error.code` values: `offer_changed`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too many attempts. Wait for `Retry-After` seconds.\n\nPossible `error.code` values: `too_many_attempts`, `rate_limited`, `busy`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Zenith or the database is unavailable.\n\nPossible `error.code` values: `unavailable`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/guest/checkout/bookings": {
+      "post": {
+        "tags": [
+          "Guest checkout"
+        ],
+        "summary": "Create the booking (guest)",
+        "description": "As POST /api/v1/bookings, for a guest checkout (`X-Guest-Token`).\n\nValidates every value (required fields, formats, ages on the travel dates, document validity, one infant per adult, distinct names), then Zenith CreateBooking linked to the customer. The booking is saved to the customer immediately and seats are held until `timeLimit`. Passengers listed in `saveTravellers` are saved to the profile once Zenith accepts the booking. Field problems (ours or Zenith's) come back as 422 with `problems`. Limits: 15 per account per 15 minutes. Send the chosen `extras` (an ExtrasSelection) with the passengers; they are checked against the offer from prepare (422 invalid_extras) and sent to Zenith with CreateBooking. Paid extras are added to the amount due.",
+        "operationId": "guestCreateBooking",
+        "security": [
+          {
+            "guestToken": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateBookingRequest"
+              },
+              "example": {
+                "draftId": "11111111-1111-1111-1111-111111111111",
+                "passengers": [
+                  {
+                    "ref": "Traveler_Type_1_Index_0",
+                    "values": {
+                      "title": "MS",
+                      "firstName": "Anna",
+                      "lastName": "Tester",
+                      "dateOfBirth": "1992-03-14",
+                      "mobilePhone": "+61400123456",
+                      "email": "anna@example.com",
+                      "docType": "PP",
+                      "docNumber": "PN1234567",
+                      "nationality": "NR",
+                      "docIssueCountry": "NR",
+                      "docExpiry": "2032-01-09"
+                    }
+                  },
+                  {
+                    "ref": "Traveler_Type_2_Index_1",
+                    "values": {
+                      "firstName": "Ben",
+                      "lastName": "Tester",
+                      "gender": "M",
+                      "dateOfBirth": "2026-01-10",
+                      "docType": "PP",
+                      "docNumber": "PB7654321",
+                      "nationality": "NR",
+                      "docIssueCountry": "NR",
+                      "docExpiry": "2031-01-01"
+                    }
+                  }
+                ],
+                "saveTravellers": [
+                  "Traveler_Type_2_Index_1"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Booking created.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "booking": {
+                      "$ref": "#/components/schemas/BookingSummary"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The request body is invalid.\n\nPossible `error.code` values: `invalid_request`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing, unknown or expired guest token.\n\nPossible `error.code` values: `guest_session_expired`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Fare gone, the airline will not hold a seat in this fare (`fare_unavailable`: choose another fare; it is left out of searches for 30 minutes), a passenger already booked on this flight (see `pendingPnr`), or a partner airline has not confirmed.\n\nPossible `error.code` values: `offer_changed`, `fare_unavailable`, `passenger_already_booked`, `partner_not_confirmed`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "410": {
+            "description": "The draft expired or was already used.\n\nPossible `error.code` values: `draft_expired`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Details to correct. Show each `problems[].message` next to its `field` of passenger `passengerRef`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationError"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too many attempts. Wait for `Retry-After` seconds.\n\nPossible `error.code` values: `too_many_attempts`, `rate_limited`, `busy`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Zenith or the database is unavailable.\n\nPossible `error.code` values: `unavailable`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/guest/checkout/bookings/{pnr}": {
+      "get": {
+        "tags": [
+          "Guest checkout"
+        ],
+        "summary": "One booking (live) (guest)",
+        "description": "As GET /api/v1/bookings/{pnr}, for a guest checkout (`X-Guest-Token`).\n\nReloaded from Zenith (LoadBooking with the customer reference). Only the owner can see it.",
+        "operationId": "guestGetBooking",
+        "security": [
+          {
+            "guestToken": []
+          }
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/Pnr"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Booking.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "booking": {
+                      "$ref": "#/components/schemas/BookingSummary"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing, unknown or expired guest token.\n\nPossible `error.code` values: `guest_session_expired`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not this customer's booking.\n\nPossible `error.code` values: `booking_not_found`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/guest/checkout/bookings/{pnr}/payment-options": {
+      "get": {
+        "tags": [
+          "Guest checkout"
+        ],
+        "summary": "Ways to pay a booking (guest)",
+        "description": "As GET /api/v1/bookings/{pnr}/payment-options, for a guest checkout (`X-Guest-Token`).\n\nThe online forms of payment the airline offers now in the booking's currency, in its order (Zenith SaleConfiguration, kept for 20 minutes). An option the airline adds appears here by itself. `logoUrl` is the airline's logo when it gives one. `kind` is `card`, `test` or `online`.",
+        "operationId": "guestPaymentOptions",
+        "security": [
+          {
+            "guestToken": []
+          }
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/Pnr"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The options.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "currency": {
+                      "type": "string",
+                      "example": "AUD"
+                    },
+                    "amount": {
+                      "type": "number",
+                      "example": 993.96
+                    },
+                    "options": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "code": {
+                            "type": "string",
+                            "example": "NAB"
+                          },
+                          "name": {
+                            "type": "string",
+                            "example": "Credit or debit card"
+                          },
+                          "description": {
+                            "type": "string"
+                          },
+                          "kind": {
+                            "type": "string",
+                            "enum": [
+                              "card",
+                              "test",
+                              "online"
+                            ]
+                          },
+                          "logoUrl": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing, unknown or expired guest token.\n\nPossible `error.code` values: `guest_session_expired`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not this customer's booking.\n\nPossible `error.code` values: `booking_not_found`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/guest/checkout/bookings/{pnr}/payments": {
+      "post": {
+        "tags": [
+          "Guest checkout"
+        ],
+        "summary": "Start paying a booking (guest)",
+        "description": "As POST /api/v1/bookings/{pnr}/payments, for a guest checkout (`X-Guest-Token`).\n\nReloads the live amount due, then Zenith CreateTicket with the airline's online payment method (NAB). Open `redirectUrl` (navigate) or `html` (render) in a browser view / web page. Card details are entered on the airline's page only. Limits: 10 per account per hour.\n\n**App:** no body. The page ends by navigating to `returnUrlPrefix` + `accept`, `decline` or `cancel` (an address that never loads); intercept it and call the result endpoint.\n\n**Website:** send `returnUrl`. The page then returns to `GET /api/v1/bookings/payments/{paymentId}/return/{outcome}`, which sends the browser on to `returnUrl` with the booking reference, payment id and outcome; the website then calls the result endpoint for the real status.\n\nAlso confirms a held flight change, an added trip or extras added after booking: the amount is always the airline's `amountDue`. When it is 0 no payment page opens: the tickets are issued at once and `booking` is returned.\n\n**The card form is always a page to open (1.13.0).** When the airline's online payment is a card form, `redirectUrl` is our own HTTPS page `https://api.napacificbridge.info/api/v1/bookings/payments/{paymentId}/form?t=…` and `html` is null, so the app's WebView and the browser show our address instead of `about:blank`. Open it as a normal page (navigate, or load it in a WebView); the card details still go straight to the airline. The link opens only while the payment is running and for 60 minutes; it closes once the result is reported.",
+        "operationId": "guestStartPayment",
+        "security": [
+          {
+            "guestToken": []
+          }
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/Pnr"
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "Payment page.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PaymentStart"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing, unknown or expired guest token.\n\nPossible `error.code` values: `guest_session_expired`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not this customer's booking.\n\nPossible `error.code` values: `booking_not_found`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Already paid, expired, or nothing to pay.\n\nPossible `error.code` values: `already_paid`, `booking_expired`, `nothing_to_pay`, `payment_option_unavailable`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too many attempts. Wait for `Retry-After` seconds.\n\nPossible `error.code` values: `too_many_attempts`, `rate_limited`, `busy`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Payment not available in this currency, Zenith unavailable, or a website payment while SHOP_RETURN_HOSTS is not set on the server (app payments are not affected).\n\nPossible `error.code` values: `payment_unavailable`, `unavailable`, `website_payments_not_configured`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "returnUrl is not an https page on a website listed in SHOP_RETURN_HOSTS.\n\nPossible `error.code` values: `return_url_not_allowed`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "returnUrl": {
+                    "type": "string",
+                    "format": "uri",
+                    "maxLength": 1000,
+                    "description": "Website only: the https page to send the customer back to after the payment page. It may hold {pnr}, {paymentId} and {outcome} (accept, decline, cancel), which are filled in; without placeholders, ?pnr=&paymentId=&outcome= is added. Its host must be in SHOP_RETURN_HOSTS (the website's hosts); anything else is refused (400 return_url_not_allowed).",
+                    "example": "https://napacificbridge.info/booking-confirmation/"
+                  },
+                  "fop": {
+                    "type": "string",
+                    "maxLength": 40,
+                    "example": "TTI_TEST",
+                    "description": "The `code` of the way to pay, from GET /bookings/{pnr}/payment-options. Without it, the airline's first option is used."
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/guest/checkout/bookings/{pnr}/payments/{paymentId}": {
+      "post": {
+        "tags": [
+          "Guest checkout"
+        ],
+        "summary": "Report where the payment page ended (guest)",
+        "description": "As POST /api/v1/bookings/{pnr}/payments/{paymentId}, for a guest checkout (`X-Guest-Token`).\n\n`accept`, `decline`, `cancel`, or `closed` (the user left the page). The API then asks Zenith whether the tickets were issued (waiting up to 30 s after `accept`); `booking.status` is the truth. If it is still `pending_payment` after `accept`, reload the booking a little later rather than paying again.",
+        "operationId": "guestFinishPayment",
+        "security": [
+          {
+            "guestToken": []
+          }
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/Pnr"
+          },
+          {
+            "name": "paymentId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PaymentOutcome"
+              },
+              "example": {
+                "outcome": "accept"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Booking after the check.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PaymentResult"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The request body is invalid.\n\nPossible `error.code` values: `invalid_request`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing, unknown or expired guest token.\n\nPossible `error.code` values: `guest_session_expired`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Unknown booking or payment.\n\nPossible `error.code` values: `booking_not_found`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/guest/checkout/bookings/{pnr}/confirmation": {
+      "post": {
+        "tags": [
+          "Guest checkout"
+        ],
+        "summary": "Email the e-ticket again (guest)",
+        "description": "As POST /api/v1/bookings/{pnr}/confirmation, for a guest checkout (`X-Guest-Token`).\n\nZenith SendTicketConfirmation. Zenith already emails it automatically after payment.",
+        "operationId": "guestResendConfirmation",
+        "security": [
+          {
+            "guestToken": []
+          }
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/Pnr"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Sent.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OkMessage"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing, unknown or expired guest token.\n\nPossible `error.code` values: `guest_session_expired`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not this customer's booking.\n\nPossible `error.code` values: `booking_not_found`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "The airline does not allow resending for this booking.\n\nPossible `error.code` values: `resend_not_allowed`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/guest/checkout/bookings/{pnr}/flight-status": {
+      "get": {
+        "tags": [
+          "Guest checkout"
+        ],
+        "summary": "Live flight status (guest)",
+        "operationId": "guestBookingFlightStatus",
+        "security": [
+          {
+            "guestToken": []
+          }
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/Pnr"
+          }
+        ],
+        "description": "As GET /api/v1/bookings/{pnr}/flight-status, for a guest checkout (`X-Guest-Token`).\n\nFrom the airline's departure boards (Zenith FlightStatus), for flights from the day before departure until the day after; other flights carry a `note`. Cached for 2 minutes per route and day.",
+        "responses": {
+          "200": {
+            "description": "Each flight of the booking.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "flights": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/FlightStatus"
+                      }
+                    },
+                    "checkedAt": {
+                      "type": "string",
+                      "format": "date-time"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing, unknown or expired guest token.\n\nPossible `error.code` values: `guest_session_expired`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not this customer's booking.\n\nPossible `error.code` values: `booking_not_found`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "The airline system is busy, or too many searches.\n\nPossible `error.code` values: `busy`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "The airline system is unreachable.\n\nPossible `error.code` values: `unavailable`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -10001,6 +10999,12 @@
         "scheme": "bearer",
         "bearerFormat": "JWT",
         "description": "The `accessToken` from login, signup or refresh. Valid 15 minutes."
+      },
+      "guestToken": {
+        "type": "apiKey",
+        "in": "header",
+        "name": "X-Guest-Token",
+        "description": "The `guestToken` from POST /api/v1/guest/checkouts. Valid 30 days; only reaches the bookings made with it."
       }
     },
     "parameters": {

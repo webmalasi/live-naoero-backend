@@ -1,0 +1,65 @@
+{
+    "_note": "FAQs from the old site (nauruair.com/travel-info/faqs), added by FaqArchiveSeeder after the FAQs already on the site; a question already there is left alone. \"FILE:path\" becomes the address of that file on our server (the Majuro PDFs are the ones NewsArchiveSeeder puts there).",
+    "faqs": [
+        {
+            "category": "Bookings",
+            "question": "Will I be charged a fee to change details on my booking, such as the passenger name or travel date?",
+            "answer": "Changes to your booking, including name corrections and travel date adjustments, may incur a fee. Please review the Terms and Conditions specific to your booking or contact our reservations team for detailed information on applicable charges."
+        },
+        {
+            "category": "General",
+            "question": "Immigration travel advisory for Majuro",
+            "answer": "**Important notice**\n\n**The Republic of Marshall Islands requires ALL visitors to RMI - to have an up to date measles vaccination certificate in their possession upon arriving into Majuro.**\n\nPlease see the documents below:\n\n[Measles international travel advisory (PDF)](FILE:posts/news/measlesinternationaltraveladvisory1.pdf)\n\n[Republic of the Marshall Islands entry form (PDF)](FILE:posts/news/rmi-form.pdf)"
+        },
+        {
+            "category": "General",
+            "question": "What happens if my flight is delayed or cancelled?",
+            "answer": "While flight delays are uncommon, they can sometimes occur. If your flight is delayed, we will make every effort to accommodate you on the next available flight and will contact you with alternative arrangements.\n\nIf the delay or cancellation is due to Naoero Airlines, we will rebook you at no additional cost on the next available Naoero Airlines flight. However, we are not responsible for any onward connections that may be affected. For this reason, we strongly recommend purchasing travel insurance to protect your trip.\n\nPlease note that, due to privacy regulations, we can only discuss alternative arrangements with passengers listed on the booking."
+        },
+        {
+            "category": "General",
+            "question": "How will I be notified about changes to my flight?",
+            "answer": "We will communicate any updates about your scheduled flight via email or SMS. It is your responsibility to check your email for any notifications regarding your booking. Naoero Airlines is not liable for missed communications due to inaccessible or unchecked emails. In exceptional circumstances, our team may attempt to contact you via the phone number provided at the time of booking."
+        },
+        {
+            "category": "Bookings",
+            "question": "What happens if my flight schedule changes or gets cancelled?",
+            "answer": "If there are any changes to your flight schedule or a cancellation, please refer to our [Conditions of Carriage](/travel-info/conditions-of-carriage) for detailed information on your rights, rebooking options, and refund policies."
+        },
+        {
+            "category": "Bookings",
+            "question": "What should I do if I haven’t received my flight confirmation email?",
+            "answer": "If you booked online, you should see a confirmation page after completing your reservation. If you haven’t received your confirmation email, please check your spam or junk folder first. If it’s still missing, contact our Reservations Team as soon as possible to verify your booking and ensure a smooth travel experience."
+        },
+        {
+            "category": "Bookings",
+            "question": "Why was my card declined when booking?",
+            "answer": "There are several reasons why your card may have been declined, such as insufficient funds, incorrect card details, or restrictions set by your bank. Unfortunately, we do not have access to specific details regarding the decline. We recommend reaching out to your bank for further assistance."
+        },
+        {
+            "category": "Special Assistance",
+            "question": "Can I travel with Naoero Airlines if I am currently unwell or have recently been ill?",
+            "answer": "If you are currently unwell or have recently been ill, you may still travel with Naoero Airlines; however, a medical certificate from your doctor is required. This certificate must be submitted to our Reservations Team at least 48 hours before your scheduled departure. If you have any questions or need further assistance, please contact our Reservations Team."
+        },
+        {
+            "category": "Special Assistance",
+            "question": "What happens if I become unwell and cannot travel, or if I am denied boarding due to illness? Can I get a refund or reschedule my flight?",
+            "answer": "If you are unable to travel due to illness or are denied boarding for health reasons, we may be able to reschedule your flight. However, refunds are only available if your ticket is refundable. If you are denied boarding on the day of travel, we may waive the no-show fee. Please note that even if the no-show fee is waived, you will still be responsible for applicable taxes, charges, and any fare difference between your original and new booking."
+        },
+        {
+            "category": "General",
+            "question": "What should I do if I need assistance after hours?",
+            "answer": "If you require emergency assistance for same-day or next-day travel outside of business hours, please call **+61 499 044 250**. For non-urgent enquiries, please contact our Reservations Team, and they will respond on the next business day."
+        },
+        {
+            "category": "General",
+            "question": "Do you have a newsletter?",
+            "answer": "You can sign up to our newsletter (at the bottom of this page) to be the first to find out about special deals, sales, new destinations and more!"
+        },
+        {
+            "category": "General",
+            "question": "Is it necessary to purchase travel insurance?",
+            "answer": "While not mandatory, Naoero Airlines strongly recommends purchasing travel insurance before your trip. Travel insurance can help protect you against unexpected disruptions such as flight cancellations, medical emergencies, or lost luggage, ensuring peace of mind throughout your journey."
+        }
+    ]
+}

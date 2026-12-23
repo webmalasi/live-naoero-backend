@@ -1,0 +1,15 @@
+# /etc/logrotate.d/naoero-guest-visits
+# A second copy of the guest visits beside the database, kept 10 years. The
+# last rotated part stays uncompressed until its lines have been read.
+/var/www/naoero-laravel/storage/guest-visits/return-main.log {
+	monthly
+	missingok
+	rotate 120
+	compress
+	delaycompress
+	notifempty
+	create 0640 www-data www-data
+	postrotate
+		invoke-rc.d nginx rotate >/dev/null 2>&1
+	endscript
+}

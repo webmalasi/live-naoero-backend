@@ -1,5 +1,5 @@
 {{-- The entries of a live list, right in the page they appear on. --}}
-<template x-if="section.type === 'feed' && feedEntries[section.feed]">
+<template x-if="section.type === 'feed' && feedEntries[section.feed] && !legal[section.feed]">
     <div class="rounded-xl bg-slate-50 border border-slate-200 p-3 space-y-2">
         <div class="flex flex-wrap items-center justify-between gap-2">
             <div>

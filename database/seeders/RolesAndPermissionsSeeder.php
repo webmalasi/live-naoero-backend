@@ -53,7 +53,7 @@ class RolesAndPermissionsSeeder extends Seeder
             'users.view', 'users.create', 'users.edit', 'users.status',
             'roles.view', 'permissions.view',
             'flights.view', 'flights.manage', 'fleet.manage', 'routes.manage', 'bookings.view', 'bookings.manage',
-            'customers.view', 'customers.manage',
+            'customers.view', 'customers.manage', 'guests.view', 'guests.export',
             'analytics.view', 'reports.export', ...$systemLogs,
             'settings.general', 'dropdowns.view', 'dropdowns.manage',
             ...$everyday, ...$shop,

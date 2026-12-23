@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Services\Content\CleansAdminText;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -9,6 +10,7 @@ use Illuminate\Support\Str;
 
 class LegalDocument extends Model
 {
+    use CleansAdminText;
     use HasFactory;
 
     protected $fillable = [
@@ -34,6 +36,15 @@ class LegalDocument extends Model
         'next_review_at' => 'date:Y-m-d',
         'is_active' => 'boolean',
     ];
+
+    /** Documents whose website page shows the one formatted body; the others show their parts (sections). */
+    public const BODY_ON_WEBSITE = ['privacy-policy'];
+
+    /** True when the website draws this document from its formatted body rather than its parts. */
+    public function showsBodyOnWebsite(): bool
+    {
+        return in_array($this->slug, self::BODY_ON_WEBSITE, true);
+    }
 
     public function scopeActive(Builder $query): Builder
     {
@@ -69,5 +80,18 @@ class LegalDocument extends Model
         }
 
         return url($this->pdf_url);
+    }
+
+    /**
+     * Fields the website and the app show as plain words or marked text.
+     *
+     * @return array{plain?: list<string>, marks?: list<string>}
+     */
+    protected function adminTextFields(): array
+    {
+        return [
+            'plain' => ['subheading', 'summary'],
+            'marks' => ['sections.*.content'],
+        ];
     }
 }

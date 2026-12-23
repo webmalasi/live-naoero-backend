@@ -30,6 +30,13 @@
             "image_alt": "Family travelling through the airport"
         },
         {
+            "key": "not-permitted",
+            "type": "notice",
+            "show_on": "both",
+            "heading": "Not permitted in carry-on or checked baggage",
+            "body": "For safety reasons, Naoero Airlines does not permit the following in either carry-on or checked baggage:\n- Samsung Galaxy Note 7 mobile phones\n- Self-balancing boards, including hoverboards and similar devices\n- Certain power banks and portable battery devices\n\nSee the [list of banned power banks](https://api.napacificbridge.info/storage/content/files/banned-power-banks-poster.pdf) before you travel, or show your device to the check-in agent if you are unsure."
+        },
+        {
             "key": "quick-reference",
             "type": "feed",
             "feed": "dangerous-goods",
@@ -57,6 +64,13 @@
             "show_on": "both",
             "heading": "Recalled batteries and electronic devices",
             "body": "Naoero Airlines does not permit power banks, battery-powered devices or electronic items that are subject to a manufacturer, supplier or government safety recall because of fire, overheating, battery defects or similar safety risks.\n\nIf an item has been recalled, do not carry it unless it has been repaired, replaced or otherwise made safe in accordance with the manufacturer's instructions."
+        },
+        {
+            "key": "phones-laptops",
+            "type": "text",
+            "show_on": "both",
+            "heading": "Phones, tablets and laptops",
+            "body": "Consumer electronic devices containing lithium or lithium-ion batteries, such as laptops, watches, cameras and mobile phones, may be carried in carry-on or checked baggage. They should be carried in carry-on baggage where possible. If you must place one in checked baggage, make sure it is completely switched off.\n\nDevices powered by fuel cell systems may be carried in carry-on baggage only. Spare lithium batteries and fuel cell systems are permitted in carry-on baggage only, provided they are not damaged and their terminals are insulated to prevent short circuits. Spare lithium batteries rated above 100 Wh and up to 160 Wh are limited to two per passenger, in carry-on baggage only.\n\nPower banks and electronic cigarettes must not be used or charged on board at any time. Keep them on your person, in your carry-on bag under the seat in front of you, or in the seat pocket during the flight.\n\nFor more information, see the IATA guidance on [portable electronic devices](https://www.iata.org/whatwedo/ops-infra/baggage/Pages/ped.aspx) and on [lithium batteries](https://www.iata.org/whatwedo/cargo/dgr/Pages/lithium-batteries.aspx)."
         },
         {
             "key": "smart-luggage",
@@ -115,6 +129,25 @@
             "body": "The following items are prohibited or restricted and must not be carried unless specifically permitted under applicable dangerous goods requirements:\n- Explosives and fireworks\n- Flammable liquids and fuels\n- Gas cylinders and compressed gases\n- Corrosive or toxic substances\n- Security or disabling devices containing dangerous goods\n- Electro-shock weapons or similar prohibited devices\n\nSome prohibited or restricted items may not be listed on this page. If you are unsure whether an item is permitted, contact Naoero Airlines before travelling. Passengers must declare dangerous goods during check-in."
         },
         {
+            "key": "prohibited-items",
+            "type": "gallery",
+            "show_on": "both",
+            "heading": "Prohibited dangerous goods",
+            "items": [
+                {
+                    "title": "These items must not be taken on board or packed in checked baggage.",
+                    "image": "seed:dangerous-goods/prohibited-items.png"
+                }
+            ]
+        },
+        {
+            "key": "security-devices",
+            "type": "text",
+            "show_on": "both",
+            "heading": "Security and disabling devices",
+            "body": "Disabling devices such as mace, pepper spray or other devices containing an irritant or incapacitating substance are prohibited on your person and in carry-on or checked baggage.\n\nSecurity-type attaché cases containing dangerous goods such as lithium batteries or pyrotechnic devices are forbidden. Electro-shock weapons containing dangerous goods such as explosives, compressed gases or lithium batteries are not permitted in carry-on or checked baggage.\n\nIt is a criminal offence to take prohibited dangerous goods on board an aircraft, knowingly or unknowingly, and severe penalties may apply."
+        },
+        {
             "key": "alcohol",
             "type": "text",
             "show_on": "both",
@@ -153,6 +186,78 @@
                     "text": "Advance approval and specific equipment requirements apply."
                 }
             ]
+        },
+        {
+            "key": "more-conditions",
+            "type": "list",
+            "show_on": "both",
+            "heading": "More items you may take, with conditions",
+            "items": [
+                {
+                    "title": "Sporting or home aerosols",
+                    "text": "Aerosols in Division 2.2 with no subsidiary risk, for sporting or home use, are permitted in checked baggage only.",
+                    "icon": "luggage"
+                },
+                {
+                    "title": "Small mercury thermometers",
+                    "text": "Permitted in carry-on or checked baggage for personal use when in a protective case.",
+                    "icon": "circle-check"
+                },
+                {
+                    "title": "Mercury barometers or thermometers",
+                    "text": "Carried only by a representative of a government weather bureau or similar agency, in carry-on baggage only. Tell the check-in agent.",
+                    "icon": "landmark"
+                },
+                {
+                    "title": "Heat-producing articles",
+                    "text": "Diving torches and similar articles are permitted in carry-on or checked baggage if disabled so they cannot be switched on by accident. If you remove the battery, protect its terminals with electrical tape or similar. Tell the check-in agent.",
+                    "icon": "sun"
+                },
+                {
+                    "title": "Gas cartridges for mechanical limbs",
+                    "text": "Carbon dioxide cartridges for operating mechanical limbs are permitted in the quantities needed for the duration of the flight.",
+                    "icon": "accessibility"
+                },
+                {
+                    "title": "Life jackets",
+                    "text": "One life jacket and two spare cartridges are permitted in carry-on or checked baggage, provided the cartridges contain carbon dioxide or another non-flammable gas. Tell the check-in agent.",
+                    "icon": "life-buoy"
+                },
+                {
+                    "title": "Dry shippers (refrigerated liquid nitrogen)",
+                    "text": "Insulated packages containing refrigerated liquid nitrogen are permitted in carry-on or checked baggage only if the nitrogen is fully absorbed and the package can release any build-up of pressure. Only non-dangerous goods may be carried inside. Tell the check-in agent.",
+                    "icon": "package"
+                },
+                {
+                    "title": "Weapons (guns, knives and similar)",
+                    "text": "Permitted in checked baggage only; special packaging and storage conditions apply, and customs requirements may apply on international flights. Contact Naoero Airlines on +61 7 3229 6455 and tell the check-in agent.",
+                    "icon": "shield"
+                },
+                {
+                    "title": "Ammunition",
+                    "text": "Up to 5 kg per passenger of ammunition in Division 1.4S (UN0012 or UN0014), in checked baggage only; allowances cannot be combined. Ammunition with explosive or incendiary projectiles is not permitted. Contact Naoero Airlines on +61 7 3229 6455 and tell the check-in agent.",
+                    "icon": "shield-check"
+                },
+                {
+                    "title": "Camping stoves and fuel containers",
+                    "text": "Items that have contained a flammable liquid may be permitted in checked baggage if the fuel tanks are completely drained and made safe. Contact Naoero Airlines on +61 7 3229 6455 for the process, and tell the check-in agent.",
+                    "icon": "compass"
+                }
+            ]
+        },
+        {
+            "key": "medical-oxygen",
+            "type": "text",
+            "show_on": "both",
+            "heading": "Medical oxygen cylinders",
+            "body": "Requirements:\n- Only BOC, Air Liquide and SupaGas cylinders are accepted\n- Each cylinder must not exceed 5 kg (typically size C cylinders)\n- The valve and regulator must be fully protected\n\nAll medical oxygen cylinders must travel in carry-on baggage only. Contact Naoero Airlines for specific details, and tell the check-in agent that you are travelling with medical oxygen. Liquid oxygen systems are not permitted."
+        },
+        {
+            "key": "beacons",
+            "type": "text",
+            "show_on": "both",
+            "heading": "EPIRBs and personal locator beacons",
+            "body": "No airline approval is required for beacons powered by:\n- lithium-ion batteries under 101 Wh\n- lithium metal batteries with less than 2 g of lithium metal\n- non-spillable batteries under 12 V and 101 Wh\n\nWatt-hours (Wh) are worked out by multiplying the voltage (V) by the amp-hours (Ah): V x Ah = Wh.\n\nAll equipment must be packed to prevent accidental activation."
         },
         {
             "key": "cabin-bag-moved",
@@ -198,6 +303,26 @@
                     "link_url": "/travel-info/conditions-of-carriage"
                 }
             ]
+        },
+        {
+            "key": "documents",
+            "type": "links",
+            "show_on": "both",
+            "heading": "Documents",
+            "items": [
+                {
+                    "title": "Banned power banks on Naoero Airlines",
+                    "text": "Poster of the power-bank models that are not permitted (PDF).",
+                    "link_url": "https://api.napacificbridge.info/storage/content/files/banned-power-banks-poster.pdf"
+                }
+            ]
+        },
+        {
+            "key": "african-swine-fever",
+            "type": "notice",
+            "show_on": "both",
+            "heading": "Keep African swine fever out of Australia",
+            "body": "If you are travelling to Australia, see [what you must declare](https://api.napacificbridge.info/storage/content/files/african-swine-fever-alert.pdf)."
         },
         {
             "key": "quick-links",

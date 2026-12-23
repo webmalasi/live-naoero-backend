@@ -47,11 +47,14 @@ class AgencyResourceApiController extends Controller
         $heading = SiteSetting::where('key', 'agency_resources_heading')->value('value') ?? 'Agency Resources';
         $introText = SiteSetting::where('key', 'agency_resources_intro')->value('value') ?? 'Naoero Airlines partners with travel agents who provide outstanding service to our mutual customers. We use the Zenith TTI Passenger Sales System. For the best fares, travel agents can book tickets online using our Extranet Agency Login. Alternatively, Naoero Airlines flights can be booked within the Amadeus reservation system using ON flight numbers and ticketed through IATA BSP (123) in Australia. In Sabre and Travelport, Naoero Airlines flights can be booked on HR169 ticket stock in all Hahn Air sales markets including Australia and New Zealand. For travel agents booking and issuing tickets via GDS, the following policies have been published to ensure best practice is followed, unnecessary costs are avoided, and all possible inventory is available for sale to our customers. Please click on the policy listed, to read full details.';
         $banner = PageBanner::findByPage('agency-resources');
+        $image = SiteSetting::where('key', 'agency_resources_image')->value('value');
 
         return response()->json([
             'success' => true,
             'heading' => $heading,
             'intro' => $introText,
+            // Empty means the website shows its own picture.
+            'image' => $image ? (preg_match('#^https?://#', $image) ? $image : url($image)) : null,
             'banner' => $banner ? [
                 'heading' => $banner->banner_heading,
                 'subheading' => $banner->banner_badge_text,

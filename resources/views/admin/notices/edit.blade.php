@@ -188,7 +188,7 @@
                     <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">
                         Ticker Message Text <span class="text-rose-500">*</span>
                     </label>
-                    <textarea name="message" 
+                    <textarea data-no-editor="true" name="message" 
                               rows="3" 
                               x-model="message"
                               required 
@@ -233,6 +233,8 @@
                         @endforelse
                     </div>
                 </div>
+
+                @include('admin.notices._pages')
 
                 <!-- Action Link URL -->
                 <div>

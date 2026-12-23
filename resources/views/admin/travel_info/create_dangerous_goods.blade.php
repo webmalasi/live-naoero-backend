@@ -67,7 +67,7 @@
 
             <div>
                 <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">Specific Conditions / Details</label>
-                <textarea name="details" rows="3" placeholder="Condition notes, wattage limits, quantity caps..." class="w-full px-3.5 py-2.5 text-sm rounded-xl border border-slate-200 focus:ring-2 focus:ring-navy">{{ old('details') }}</textarea>
+                <textarea data-no-editor="true" name="details" rows="3" placeholder="Condition notes, wattage limits, quantity caps..." class="w-full px-3.5 py-2.5 text-sm rounded-xl border border-slate-200 focus:ring-2 focus:ring-navy">{{ old('details') }}</textarea>
             </div>
 
             <div class="p-3 bg-slate-50 rounded-xl flex items-center justify-between border border-slate-200">

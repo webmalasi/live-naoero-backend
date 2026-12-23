@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\ActivityLog;
 use App\Models\AgencyResource;
 use App\Models\SiteSetting;
+use App\Services\Content\AdminText;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Str;
@@ -36,8 +37,9 @@ class AgencyResourceController extends Controller
 
         $heading = SiteSetting::where('key', 'agency_resources_heading')->value('value') ?? 'Agency Resources';
         $intro = SiteSetting::where('key', 'agency_resources_intro')->value('value') ?? '';
+        $image = SiteSetting::where('key', 'agency_resources_image')->value('value') ?: null;
 
-        return view('admin.agency_resources.index', compact('resources', 'stats', 'heading', 'intro'));
+        return view('admin.agency_resources.index', compact('resources', 'stats', 'heading', 'intro', 'image'));
     }
 
     public function updateHeadings(Request $request): RedirectResponse
@@ -45,10 +47,21 @@ class AgencyResourceController extends Controller
         $validated = $request->validate([
             'agency_resources_heading' => ['nullable', 'string', 'max:255'],
             'agency_resources_intro' => ['nullable', 'string', 'max:2000'],
+            'agency_resources_image_file' => ['nullable', 'image', 'mimes:png,jpg,jpeg,webp', 'max:5120'],
+            'remove_agency_resources_image' => ['nullable', 'boolean'],
         ]);
 
-        foreach ($validated as $key => $val) {
-            SiteSetting::updateOrCreate(['key' => $key], ['value' => $val ?? '']);
+        foreach (['agency_resources_heading', 'agency_resources_intro'] as $key) {
+            // The website and the app show these as plain words.
+            SiteSetting::updateOrCreate(['key' => $key], ['value' => AdminText::plain($validated[$key] ?? null) ?? '']);
+        }
+
+        // The picture beside the introduction on the website.
+        if ($request->hasFile('agency_resources_image_file')) {
+            $path = $request->file('agency_resources_image_file')->store('agency-resources', 'public');
+            SiteSetting::updateOrCreate(['key' => 'agency_resources_image'], ['value' => '/storage/'.$path]);
+        } elseif ($request->boolean('remove_agency_resources_image')) {
+            SiteSetting::updateOrCreate(['key' => 'agency_resources_image'], ['value' => '']);
         }
 
         ActivityLog::log('updated', 'agency_resources', 'Updated Agency Resources page headings and intro text');

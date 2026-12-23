@@ -1,0 +1,349 @@
+{
+    "_note": "Photos from the old site's gallery (nauruair.com/about-us/gallery). Files: content/images/gallery. Added by GalleryPhotosSeeder; Palau starts switched off, as it is in the admin panel.",
+    "categories": [
+        "Naoero",
+        "Brisbane",
+        "Tarawa",
+        "Majuro",
+        "Pohnpei",
+        "Palau"
+    ],
+    "photos": [
+        {
+            "title": "Naoero 1",
+            "destination": "Naoero",
+            "category": "Naoero",
+            "file": "naoero-01.jpg",
+            "source": "https://www.nauruair.com/library/images/photo18-11-1944503pm.jpg",
+            "is_active": true
+        },
+        {
+            "title": "Naoero 2",
+            "destination": "Naoero",
+            "category": "Naoero",
+            "file": "naoero-02.jpg",
+            "source": "https://www.nauruair.com/library/images/photo18-11-1952228pm.jpg",
+            "is_active": true
+        },
+        {
+            "title": "Naoero 3",
+            "destination": "Naoero",
+            "category": "Naoero",
+            "file": "naoero-03.jpg",
+            "source": "https://www.nauruair.com/library/images/photo18-11-1950941pm.jpg",
+            "is_active": true
+        },
+        {
+            "title": "Naoero 4",
+            "destination": "Naoero",
+            "category": "Naoero",
+            "file": "naoero-04.jpg",
+            "source": "https://www.nauruair.com/library/images/photo18-11-1940414pm.jpg",
+            "is_active": true
+        },
+        {
+            "title": "Naoero 5",
+            "destination": "Naoero",
+            "category": "Naoero",
+            "file": "naoero-05.jpg",
+            "source": "https://www.nauruair.com/library/images/NAURU/nauru-331.jpg",
+            "is_active": true
+        },
+        {
+            "title": "Naoero 6",
+            "destination": "Naoero",
+            "category": "Naoero",
+            "file": "naoero-06.jpg",
+            "source": "https://www.nauruair.com/library/images/NAURU/nauru-81.jpg",
+            "is_active": true
+        },
+        {
+            "title": "Naoero 7",
+            "destination": "Naoero",
+            "category": "Naoero",
+            "file": "naoero-07.jpg",
+            "source": "https://www.nauruair.com/library/images/ff27b0d8-abae-4ec4-b8a9-000dae98f3d1.jpg",
+            "is_active": true
+        },
+        {
+            "title": "Brisbane 1",
+            "destination": "Brisbane",
+            "category": "Brisbane",
+            "file": "brisbane-01.jpg",
+            "source": "https://www.nauruair.com/library/files/Nauru/Brisbane/brisbane-2337279_1920.jpg",
+            "is_active": true
+        },
+        {
+            "title": "Brisbane 2",
+            "destination": "Brisbane",
+            "category": "Brisbane",
+            "file": "brisbane-02.jpg",
+            "source": "https://www.nauruair.com/library/files/Nauru/Brisbane/southbank-brisbane-1723365_1920.jpg",
+            "is_active": true
+        },
+        {
+            "title": "Brisbane 3",
+            "destination": "Brisbane",
+            "category": "Brisbane",
+            "file": "brisbane-03.jpg",
+            "source": "https://www.nauruair.com/library/files/Nauru/Brisbane/parklands-506184_1920.jpg",
+            "is_active": true
+        },
+        {
+            "title": "Brisbane 4",
+            "destination": "Brisbane",
+            "category": "Brisbane",
+            "file": "brisbane-04.jpg",
+            "source": "https://www.nauruair.com/library/files/Nauru/Brisbane/alice-duffield-57772-unsplash.jpg",
+            "is_active": true
+        },
+        {
+            "title": "Brisbane 5",
+            "destination": "Brisbane",
+            "category": "Brisbane",
+            "file": "brisbane-05.jpg",
+            "source": "https://www.nauruair.com/library/files/Nauru/Brisbane/brisbane-1251488_1920.jpg",
+            "is_active": true
+        },
+        {
+            "title": "Brisbane 6",
+            "destination": "Brisbane",
+            "category": "Brisbane",
+            "file": "brisbane-06.jpg",
+            "source": "https://www.nauruair.com/library/files/Nauru/Brisbane/michael-glass-731111-unsplash.jpg",
+            "is_active": true
+        },
+        {
+            "title": "Tarawa 1",
+            "destination": "Tarawa",
+            "category": "Tarawa",
+            "file": "tarawa-01.jpg",
+            "source": "https://www.nauruair.com/library/files/Nauru/Tarawa/dji_0093copy.jpg",
+            "is_active": true
+        },
+        {
+            "title": "Tarawa 2",
+            "destination": "Tarawa",
+            "category": "Tarawa",
+            "file": "tarawa-02.jpg",
+            "source": "https://www.nauruair.com/library/files/Nauru/Tarawa/img_1300.jpg",
+            "is_active": true
+        },
+        {
+            "title": "Tarawa 3",
+            "destination": "Tarawa",
+            "category": "Tarawa",
+            "file": "tarawa-03.jpg",
+            "source": "https://www.nauruair.com/library/files/Nauru/Tarawa/img_1315.jpg",
+            "is_active": true
+        },
+        {
+            "title": "Tarawa 4",
+            "destination": "Tarawa",
+            "category": "Tarawa",
+            "file": "tarawa-04.jpg",
+            "source": "https://www.nauruair.com/library/files/Nauru/Tarawa/dji_0047.jpg",
+            "is_active": true
+        },
+        {
+            "title": "Tarawa 5",
+            "destination": "Tarawa",
+            "category": "Tarawa",
+            "file": "tarawa-05.jpg",
+            "source": "https://www.nauruair.com/library/files/Nauru/Tarawa/img_3563.jpg",
+            "is_active": true
+        },
+        {
+            "title": "Tarawa 6",
+            "destination": "Tarawa",
+            "category": "Tarawa",
+            "file": "tarawa-06.jpg",
+            "source": "https://www.nauruair.com/library/files/Nauru/Tarawa/img_1296.jpg",
+            "is_active": true
+        },
+        {
+            "title": "Tarawa 7",
+            "destination": "Tarawa",
+            "category": "Tarawa",
+            "file": "tarawa-07.jpg",
+            "source": "https://www.nauruair.com/library/files/Nauru/Tarawa/img_3530.jpg",
+            "is_active": true
+        },
+        {
+            "title": "Majuro 1",
+            "destination": "Majuro",
+            "category": "Majuro",
+            "file": "majuro-01.jpg",
+            "source": "https://www.nauruair.com/library/files/Nauru/Majuro/_mg_0241.jpg",
+            "is_active": true
+        },
+        {
+            "title": "Majuro 2",
+            "destination": "Majuro",
+            "category": "Majuro",
+            "file": "majuro-02.jpg",
+            "source": "https://www.nauruair.com/library/files/Nauru/Majuro/dji_0034copy2.jpg",
+            "is_active": true
+        },
+        {
+            "title": "Majuro 3",
+            "destination": "Majuro",
+            "category": "Majuro",
+            "file": "majuro-03.jpg",
+            "source": "https://www.nauruair.com/library/files/Nauru/Majuro/_mg_0698-2.jpg",
+            "is_active": true
+        },
+        {
+            "title": "Majuro 4",
+            "destination": "Majuro",
+            "category": "Majuro",
+            "file": "majuro-04.jpg",
+            "source": "https://www.nauruair.com/library/files/Nauru/Majuro/_mg_0347.jpg",
+            "is_active": true
+        },
+        {
+            "title": "Majuro 5",
+            "destination": "Majuro",
+            "category": "Majuro",
+            "file": "majuro-05.jpg",
+            "source": "https://www.nauruair.com/library/files/Nauru/Majuro/dji_0056.jpg",
+            "is_active": true
+        },
+        {
+            "title": "Majuro 6",
+            "destination": "Majuro",
+            "category": "Majuro",
+            "file": "majuro-06.jpg",
+            "source": "https://www.nauruair.com/library/images/photo19-11-19101410am.jpg",
+            "is_active": true
+        },
+        {
+            "title": "Majuro 7",
+            "destination": "Majuro",
+            "category": "Majuro",
+            "file": "majuro-07.jpg",
+            "source": "https://www.nauruair.com/library/images/photo20-11-19103241am.jpg",
+            "is_active": true
+        },
+        {
+            "title": "Majuro 8",
+            "destination": "Majuro",
+            "category": "Majuro",
+            "file": "majuro-08.jpg",
+            "source": "https://www.nauruair.com/library/images/photo20-11-19103559am.jpg",
+            "is_active": true
+        },
+        {
+            "title": "Majuro 9",
+            "destination": "Majuro",
+            "category": "Majuro",
+            "file": "majuro-09.jpg",
+            "source": "https://www.nauruair.com/library/images/photo20-11-19105128am.jpg",
+            "is_active": true
+        },
+        {
+            "title": "Majuro 10",
+            "destination": "Majuro",
+            "category": "Majuro",
+            "file": "majuro-10.jpg",
+            "source": "https://www.nauruair.com/library/images/photo20-11-19113258am.jpg",
+            "is_active": true
+        },
+        {
+            "title": "Pohnpei 1",
+            "destination": "Pohnpei",
+            "category": "Pohnpei",
+            "file": "pohnpei-01.jpg",
+            "source": "https://www.nauruair.com/library/files/Nauru/Pohnpei/img_3749.jpg",
+            "is_active": true
+        },
+        {
+            "title": "Pohnpei 2",
+            "destination": "Pohnpei",
+            "category": "Pohnpei",
+            "file": "pohnpei-02.jpg",
+            "source": "https://www.nauruair.com/library/files/Nauru/Pohnpei/img_3813.jpg",
+            "is_active": true
+        },
+        {
+            "title": "Pohnpei 3",
+            "destination": "Pohnpei",
+            "category": "Pohnpei",
+            "file": "pohnpei-03.jpg",
+            "source": "https://www.nauruair.com/library/files/Nauru/Pohnpei/img_3828.jpg",
+            "is_active": true
+        },
+        {
+            "title": "Pohnpei 4",
+            "destination": "Pohnpei",
+            "category": "Pohnpei",
+            "file": "pohnpei-04.jpg",
+            "source": "https://www.nauruair.com/library/files/Nauru/Pohnpei/img_3788.jpg",
+            "is_active": true
+        },
+        {
+            "title": "Pohnpei 5",
+            "destination": "Pohnpei",
+            "category": "Pohnpei",
+            "file": "pohnpei-05.jpg",
+            "source": "https://www.nauruair.com/library/files/Nauru/Pohnpei/swil8853.jpg",
+            "is_active": true
+        },
+        {
+            "title": "Palau 1",
+            "destination": "Palau",
+            "category": "Palau",
+            "file": "palau-01.jpg",
+            "source": "https://www.nauruair.com/library/images/Destinations/Palau/palau_19_70islands.jpg",
+            "is_active": false
+        },
+        {
+            "title": "Palau 2",
+            "destination": "Palau",
+            "category": "Palau",
+            "file": "palau-02.jpg",
+            "source": "https://www.nauruair.com/library/images/Destinations/Palau/dreamstimemaximum_8555047.jpg",
+            "is_active": false
+        },
+        {
+            "title": "Palau 3",
+            "destination": "Palau",
+            "category": "Palau",
+            "file": "palau-03.jpg",
+            "source": "https://www.nauruair.com/library/images/Destinations/Palau/dji_06403.jpg",
+            "is_active": false
+        },
+        {
+            "title": "Palau 4",
+            "destination": "Palau",
+            "category": "Palau",
+            "file": "palau-04.jpg",
+            "source": "https://www.nauruair.com/library/images/Destinations/Palau/nauruairlines-palau-traditionalbai.jpg",
+            "is_active": false
+        },
+        {
+            "title": "Palau 5",
+            "destination": "Palau",
+            "category": "Palau",
+            "file": "palau-05.jpg",
+            "source": "https://www.nauruair.com/library/images/Destinations/Palau/palau_19_canoe_1.jpg",
+            "is_active": false
+        },
+        {
+            "title": "Palau 6",
+            "destination": "Palau",
+            "category": "Palau",
+            "file": "palau-06.jpg",
+            "source": "https://www.nauruair.com/library/images/Destinations/Palau/seapearlsage.jpg",
+            "is_active": false
+        },
+        {
+            "title": "Palau 7",
+            "destination": "Palau",
+            "category": "Palau",
+            "file": "palau-07.jpg",
+            "source": "https://www.nauruair.com/library/images/Destinations/Palau/lj_23781.jpg",
+            "is_active": false
+        }
+    ]
+}

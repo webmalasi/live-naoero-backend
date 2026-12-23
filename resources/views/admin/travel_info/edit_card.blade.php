@@ -42,7 +42,7 @@
                 <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">
                     Description <span class="text-rose-500">*</span>
                 </label>
-                <textarea name="description" rows="3" required class="w-full px-3.5 py-2.5 text-sm rounded-xl border border-slate-200 focus:ring-2 focus:ring-navy">{{ old('description', $travelInfoCard->description) }}</textarea>
+                <textarea data-no-editor="true" name="description" rows="3" required class="w-full px-3.5 py-2.5 text-sm rounded-xl border border-slate-200 focus:ring-2 focus:ring-navy">{{ old('description', $travelInfoCard->description) }}</textarea>
             </div>
 
             <div class="grid grid-cols-1 md:grid-cols-3 gap-4 items-center">

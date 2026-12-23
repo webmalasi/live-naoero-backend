@@ -275,6 +275,7 @@
                     <img :src="localImagePreview" alt="Preview" class="w-full h-48 object-cover">
                 </div>
             </div>
+            @include('admin.posts._attachment')
         </div>
 
         <!-- CARD 5: Publication Flags & Visibility -->

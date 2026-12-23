@@ -163,10 +163,12 @@ class ZenithClient
     private function fail(string $operation, int $started, ZenithBusinessException|ZenithUnavailableException $e): never
     {
         $business = $e instanceof ZenithBusinessException;
+        // "Nothing to sell" is an ordinary answer (no flight or no fare that day), shown as an empty result.
+        $nothingToSell = $business && in_array($e->zenithCode, ['NoAvailability', 'NoFares'], true);
         $this->log->log(
-            $business ? 'warn' : 'error',
+            $nothingToSell ? 'info' : ($business ? 'warn' : 'error'),
             'zenith',
-            "{$operation} ".($business ? 'rejected' : 'failed'),
+            "{$operation} ".($nothingToSell ? 'found nothing to sell' : ($business ? 'rejected' : 'failed')),
             durationMs: $this->elapsed($started),
             detail: $business ? ['code' => $e->zenithCode, 'message' => $e->getMessage()] : ['error' => $e->getMessage()],
         );

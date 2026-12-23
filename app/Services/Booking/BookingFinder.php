@@ -3,6 +3,7 @@
 namespace App\Services\Booking;
 
 use App\Exceptions\ApiException;
+use App\Services\Guests\GuestCheckouts;
 use App\Services\Logging\ServerLog;
 use App\Services\Support\Js;
 use App\Services\Zenith\ZenithBusinessException;
@@ -209,7 +210,13 @@ class BookingFinder
         }
 
         $existing = DB::table('bookings')->where('zenith_environment', $customer->zenith_environment)->where('pnr', $pnr)
-            ->first(['customer_id', 'source']);
+            ->first(['id', 'customer_id', 'source']);
+        // Booked as a guest: whoever knows the reference and a passenger's surname may keep it on their account.
+        if ($existing && $existing->customer_id !== $customer->id && ! GuestCheckouts::isGuest($customer)
+            && GuestCheckouts::isGuest((object) ['status' => DB::table('customers')->where('id', $existing->customer_id)->value('status')])) {
+            app(GuestCheckouts::class)->claim($existing->id, $existing->customer_id, $customer);
+            $existing->customer_id = $customer->id;
+        }
         if ($existing && $existing->customer_id !== $customer->id) {
             throw new ApiException(409, 'booking_linked_elsewhere', 'This booking is already linked to another Naoero Airlines account. Please contact Naoero Airlines if you need access to it.');
         }

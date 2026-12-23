@@ -1,0 +1,49 @@
+{
+    "slug": "services",
+    "title": "Services",
+    "group": "pages",
+    "path": "/services",
+    "summary": "The Services page: the service cards (Passenger, Cargo, Charter, ACMI) and the Quick Links under them.",
+    "seo_title": "Services | Naoero Airlines",
+    "seo_description": "Scheduled passenger flights, cargo and freight, aircraft charter and ACMI leasing across the Pacific.",
+    "banner_key": "services",
+    "sort_order": 5,
+    "sections": [
+        {
+            "key": "services",
+            "type": "feed",
+            "feed": "services",
+            "show_on": "both",
+            "note": "Each card's title, text, points and picture are edited under Services."
+        },
+        {
+            "key": "quick-links",
+            "type": "cards",
+            "show_on": "both",
+            "heading": "Quick Links",
+            "items": [
+                {
+                    "title": "Before you fly",
+                    "text": "Read more about our Before you fly travel checklist here!",
+                    "image": "seed:services/before-you-fly.jpg",
+                    "link_label": "Know More",
+                    "link_url": "/travel-info/before-you-fly"
+                },
+                {
+                    "title": "Schedule",
+                    "text": "View official Pacific island flight schedules and timetables!",
+                    "image": "seed:services/schedule.jpg",
+                    "link_label": "Know More",
+                    "link_url": "/travel-info/flight-schedule"
+                },
+                {
+                    "title": "Cargo",
+                    "text": "Our dedicated air freight team is here for you!",
+                    "image": "seed:services/cargo.jpg",
+                    "link_label": "Know More",
+                    "link_url": "/freight"
+                }
+            ]
+        }
+    ]
+}

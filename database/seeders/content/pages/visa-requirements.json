@@ -1,0 +1,137 @@
+{
+    "slug": "visa-requirements",
+    "title": "Visa Requirements",
+    "group": "travel-info",
+    "path": "/travel-info/before-you-fly/visa-requirements",
+    "summary": "Make sure your passport, visa and onward travel documents are ready before you fly.",
+    "seo_title": "Visa Requirements | Naoero Airlines",
+    "seo_description": "Passport validity, visas and travel documents you need to fly with Naoero Airlines, with links to each country's official visa information.",
+    "banner_key": "visa-requirements",
+    "sort_order": 285,
+    "sections": [
+        {
+            "key": "hero",
+            "type": "text",
+            "show_on": "website",
+            "subheading": "Travel Info > Before You Fly > Visa Requirements",
+            "heading": "Visa Requirements",
+            "body": "Make sure your passport, visa and onward travel documents are ready before you fly.",
+            "image_alt": "Naoero Airlines aircraft ready for departure"
+        },
+        {
+            "key": "intro",
+            "type": "text",
+            "show_on": "both",
+            "heading": "Are Your Travel Documents Ready?",
+            "body": "A number of ports to which we fly require passengers to hold a valid visa. If you are unsure as to whether or not you will require a visa, please contact the appropriate office listed below."
+        },
+        {
+            "key": "checklist",
+            "type": "cards",
+            "show_on": "both",
+            "heading": "Document Checklist",
+            "items": [
+                {
+                    "title": "Booking Details",
+                    "icon": "clipboard-list",
+                    "text": "Don't forget when making your booking to enter your passport (and visa) details exactly as they appear in your passport."
+                },
+                {
+                    "title": "Passport Validity",
+                    "icon": "calendar-days",
+                    "text": "You will need to have at least 6 months validity remaining on your passport after your journey finishes. You should also check to ensure that you have sufficient time remaining on your passport prior to travel."
+                },
+                {
+                    "title": "Your Visa",
+                    "icon": "file-text",
+                    "text": "It is the passenger's own responsibility to arrange their own visas for any travel requiring a visa. Naoero Airlines is required to sight passenger passport and visa at check-in."
+                },
+                {
+                    "title": "Passport Condition",
+                    "icon": "shield-check",
+                    "text": "Your passport must be in good condition with an intact cover and must have no tears, water-damage, or missing pages."
+                }
+            ]
+        },
+        {
+            "key": "warning",
+            "type": "notice",
+            "show_on": "both",
+            "heading": "Important",
+            "body": "**If you do not have all of the required travel documentation (ie - visa, passport validity, onward/return travel), Naoero Airlines will not be able to uplift you for your flight.**"
+        },
+        {
+            "key": "countries",
+            "type": "cards",
+            "show_on": "both",
+            "heading": "Check Your Destination",
+            "body": "Please check the country requirements that you are flying to or transiting through. If you are unsure as to whether or not you will require a visa, please contact the appropriate office listed below.",
+            "items": [
+                {
+                    "title": "Kiribati",
+                    "text": "Ministry of Foreign Affairs and Immigration",
+                    "icon": "map-pin",
+                    "link_label": "Visa information",
+                    "link_url": "https://www.mfa.gov.ki/"
+                },
+                {
+                    "title": "Naoero",
+                    "text": "Government of the Republic of Naoero",
+                    "icon": "map-pin",
+                    "link_label": "Visa information",
+                    "link_url": "https://www.nauru.gov.nr/about-naoero/visiting-naoero/visa-requirements.aspx"
+                },
+                {
+                    "title": "Australia",
+                    "text": "Department of Home Affairs",
+                    "icon": "map-pin",
+                    "link_label": "Visa information",
+                    "link_url": "https://immi.homeaffairs.gov.au/visas/getting-a-visa/visa-listing"
+                },
+                {
+                    "title": "Fiji",
+                    "text": "Ministry of Immigration",
+                    "icon": "map-pin",
+                    "link_label": "Visa information",
+                    "link_url": "https://www.immigration.gov.fj/visa-exempted-countries"
+                },
+                {
+                    "title": "Marshall Islands",
+                    "text": "Office of Commerce, Investment and Tourism",
+                    "icon": "map-pin",
+                    "link_label": "Visa information",
+                    "link_url": "https://www.ocit.mh/visa-requirements"
+                }
+            ]
+        },
+        {
+            "key": "quick-links",
+            "type": "links",
+            "show_on": "website",
+            "heading": "Quick Links",
+            "items": [
+                {
+                    "title": "Before You Fly",
+                    "text": "Before you fly with us, please take time to prepare for your journey.",
+                    "link_label": "Find Out More",
+                    "link_url": "/travel-info/before-you-fly",
+                    "image": "seed:shared/fad0f1e2-quickLink1.png"
+                },
+                {
+                    "title": "FAQs",
+                    "text": "Have a question? We might have already answered it here!",
+                    "link_label": "Read More",
+                    "link_url": "/travel-info/faqs",
+                    "image": "seed:shared/3dd99e0f-quickLink2.png"
+                },
+                {
+                    "title": "Contact Us",
+                    "text": "We're here to help - Contact us anytime.",
+                    "link_label": "Find Out More",
+                    "link_url": "/contact-us",
+                    "image": "seed:shared/3ba0f670-quickLink3.png"
+                }
+            ]
+        }
+    ]
+}

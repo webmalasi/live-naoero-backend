@@ -100,7 +100,7 @@
                     <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">
                         Service Description <span class="text-rose-500">*</span>
                     </label>
-                    <textarea name="description" 
+                    <textarea data-no-editor="true" name="description" 
                               rows="4" 
                               required 
                               placeholder="Write a clear overview of the service offering..."

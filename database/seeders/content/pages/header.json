@@ -1,0 +1,109 @@
+{
+    "slug": "header",
+    "title": "Website header menu",
+    "group": "pages",
+    "path": "/",
+    "summary": "The menu at the top of every page: each card is one menu, each line one link.",
+    "seo_title": null,
+    "seo_description": null,
+    "banner_key": null,
+    "sort_order": 890,
+    "sections": [
+        {
+            "key": "menus",
+            "type": "cards",
+            "show_on": "website",
+            "heading": "Menus (one line per link: Label | address)",
+            "body": "Each card is one menu at the top of the website, in this order. **Name** is the menu's name; **Link** is where it goes on phones and in the booking pages' header. In the list, one line per link: Label | /address. Start a line with **>** to put it under the line above (a small menu that opens to the side). Destinations switched on under Destinations are added to the Destinations menu by themselves.",
+            "items": [
+                {
+                    "title": "About Us",
+                    "link_url": "/about-new",
+                    "list": [
+                        "About Us | /about-new",
+                        "Blog | /blog",
+                        "Careers | /career",
+                        "Gallery | /gallery",
+                        "News Hub | /news-hub",
+                        "Our Team | /our-team",
+                        "Our Fleet | /our-fleet",
+                        "Privacy Policy | /privacy-policy",
+                        "Social Media | /social-media",
+                        "Specials | /specials",
+                        "> Pre-Purchased Additional Baggage | /travel-info/baggage/pre-purchased-additional-baggage",
+                        "Terms of Use | /terms-of-use"
+                    ]
+                },
+                {
+                    "title": "Agents",
+                    "link_url": "/travel-agency-contacts",
+                    "list": [
+                        "PALM Employers | /palm-employers",
+                        "Travel Agency Contacts | /travel-agency-contacts",
+                        "Agency Resources | /agency-resources"
+                    ]
+                },
+                {
+                    "title": "Destinations",
+                    "link_url": "/destinations",
+                    "list": [
+                        "Destinations | /destinations",
+                        "Brisbane | /destinations/brisbane",
+                        "Naoero | /destinations/naoero",
+                        "Kiritimati - Christmas Island | /destinations/kiritimati",
+                        "Majuro | /destinations/majuro",
+                        "Nadi | /destinations/nadi",
+                        "Pohnpei | /destinations/pohnpei",
+                        "Tarawa | /destinations/tarawa"
+                    ]
+                },
+                {
+                    "title": "Freight",
+                    "link_url": "/freight",
+                    "list": [
+                        "Freight | /freight",
+                        "Freight Packaging | /freight-packaging"
+                    ]
+                },
+                {
+                    "title": "Services",
+                    "link_url": "/services",
+                    "list": [
+                        "Services | /services",
+                        "Charters | /charter",
+                        "ACMI | /acmi",
+                        "Freight | /freight",
+                        "Freight Packaging | /freight-packaging",
+                        "Group Bookings | /group-bookings",
+                        "On Board | /on-board",
+                        "> Travel Classes | /on-board/travel-classes",
+                        "Contact | /contact-us"
+                    ]
+                },
+                {
+                    "title": "Travel Info",
+                    "link_url": "/travel-info",
+                    "list": [
+                        "Travel Info | /travel-info",
+                        "Flight Schedule | /travel-info/flight-schedule",
+                        "Before You Fly | /travel-info/before-you-fly",
+                        "> Check-in Times | /travel-info/before-you-fly/check-in-times",
+                        "> Unaccompanied Minors | /travel-info/before-you-fly/unaccompanied-minors",
+                        "> Flying While Pregnant | /travel-info/before-you-fly/flying-while-pregnant",
+                        "> Travelling With Children | /travel-info/before-you-fly/travelling-with-children",
+                        "> Mobility Assistance | /travel-info/before-you-fly/mobility-assistance",
+                        "> Special Requests And Assistance | /travel-info/before-you-fly/special-requests-and-assistance",
+                        "> Visa Requirements | /travel-info/before-you-fly/visa-requirements",
+                        "Baggage | /travel-info/baggage",
+                        "Additional Baggage | /travel-info/additional-baggage",
+                        "Dangerous Goods | /travel-info/dangerous-goods",
+                        "Conditions of Carriage | /travel-info/conditions-of-carriage",
+                        "FAQs | /travel-info/faqs",
+                        "Contact Us | /contact-us",
+                        "Feedback | /feedback"
+                    ]
+                }
+            ]
+        }
+    ]
+}

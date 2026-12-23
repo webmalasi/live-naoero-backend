@@ -275,9 +275,13 @@ final class FlightSearch
         return ['currency' => $currency, 'offer' => null, 'journeys' => [], 'noResultsReason' => $reason];
     }
 
-    /** @return array<string, mixed> */
-    public static function normalize(array $raw, array $fareFamilies): array
+    /**
+     * @param  array<string, true>|null  $unbookable  fares the airline refused to hold (see UnbookableFares); null reads them
+     * @return array<string, mixed>
+     */
+    public static function normalize(array $raw, array $fareFamilies, ?array $unbookable = null): array
     {
+        $unbookable ??= UnbookableFares::current();
         $fareInfo = is_array($raw['FareInfo'] ?? null) ? $raw['FareInfo'] : [];
         $currency = $fareInfo['SaleCurrencyCode'] ?? '';
         $segments = [];
@@ -308,6 +312,12 @@ final class FlightSearch
             foreach ($coupons as $cs) {
                 if ($cs === [] || array_filter($cs, fn ($c) => ! isset($segments[$c['RefSegment'] ?? ''])) !== []) {
                     continue 2;
+                }
+                // A fare the airline just refused to hold a seat in.
+                foreach ($cs as $c) {
+                    if (isset($unbookable[UnbookableFares::key($segments[$c['RefSegment']], (string) ($c['BookingClassCode'] ?? '')) ?? ''])) {
+                        continue 3;
+                    }
                 }
             }
 
