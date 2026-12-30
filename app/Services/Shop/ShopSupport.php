@@ -4,6 +4,7 @@ namespace App\Services\Shop;
 
 use App\Exceptions\ApiException;
 use App\Models\ActivityLog;
+use App\Services\Email\Emails;
 use App\Services\Notifications\CustomerNotices;
 use App\Services\Support\Js;
 use Illuminate\Support\Facades\DB;
@@ -78,6 +79,17 @@ class ShopSupport
         });
         if ($order) {
             $this->events->record($order->id, 'support_requested', 'info', "Help request {$number}: ".self::TOPICS[$topic], $author === 'system' ? 'system' : 'customer', detail: ['requestId' => $id]);
+        }
+        if ($author === 'customer') {
+            $who = DB::table('customers')->where('id', $customer->id)->first(['first_name', 'last_name', 'email']);
+            app(Emails::class)->send('shop.support_requested.staff', [
+                'number' => $number,
+                'topic' => self::TOPICS[$topic].($order ? " ({$order->order_number})" : ''),
+                'customer_name' => trim(($who->first_name ?? '').' '.($who->last_name ?? '')) ?: 'A customer',
+                'customer_email' => $who->email ?? '',
+                'message' => mb_substr($message, 0, 4000),
+                'admin_link' => route('admin.sales.support.show', $id),
+            ], context: ['support_request_id' => $id]);
         }
 
         return $this->show($customer, $id);

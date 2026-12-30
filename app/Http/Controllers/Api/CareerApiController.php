@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Api;
 use App\Http\Controllers\Controller;
 use App\Models\Career;
 use App\Models\JobApplication;
+use App\Services\Email\Emails;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
@@ -85,7 +86,9 @@ class CareerApiController extends Controller
 
         $resumePath = null;
         if ($request->hasFile('resume')) {
-            $resumePath = $request->file('resume')->store('applications/resumes', 'public');
+            // CVs hold personal details: kept on the private disk, opened only
+            // by staff through the admin panel (never a public address).
+            $resumePath = $request->file('resume')->store('applications/resumes', 'local');
         }
 
         $application = JobApplication::create([
@@ -98,6 +101,30 @@ class CareerApiController extends Controller
             'resume_path' => $resumePath,
             'status' => 'pending',
         ]);
+
+        $name = trim($application->first_name.' '.$application->last_name);
+        $data = [
+            'job_title' => $career->title,
+            'name' => $name,
+            'first_name' => $application->first_name,
+            'email' => $application->email,
+            'phone' => $application->phone ?: 'Not given',
+            'cover_letter' => $application->cover_letter ?: 'None',
+            'cv' => $resumePath ? 'Uploaded (open it in the admin panel)' : 'Not uploaded',
+            'reference' => 'APP-'.$application->id,
+            'details' => Emails::details([
+                'Position' => $career->title,
+                'Name' => $name,
+                'Email' => $application->email,
+                'Phone' => $application->phone,
+                'CV' => $resumePath ? 'Uploaded (open it in the admin panel)' : 'Not uploaded',
+                'Cover letter' => $application->cover_letter,
+            ]),
+            'admin_link' => route('admin.job-applications.index'),
+        ];
+        $emails = app(Emails::class);
+        $emails->send('careers.application.staff', $data, context: ['job_application_id' => $application->id]);
+        $emails->send('careers.application.applicant', $data, $application->email, ['job_application_id' => $application->id]);
 
         return response()->json([
             'success' => true,

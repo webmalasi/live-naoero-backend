@@ -1,0 +1,5 @@
+# Naoero backend operations (installed as /etc/cron.d/naoero-ops)
+SHELL=/bin/bash
+PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
+*/2 * * * * root /root/naoero-watchdog.sh
+40 2 * * * root /root/naoero-backup.sh

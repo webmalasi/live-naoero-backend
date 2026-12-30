@@ -7,6 +7,7 @@ use App\Models\ActivityLog;
 use App\Models\GiftCardOrder;
 use App\Models\ShopBanner;
 use App\Models\ShopProduct;
+use App\Services\Email\Emails;
 use App\Services\Shop\Inventory;
 use App\Services\Shop\ShopCatalog;
 use Illuminate\Http\JsonResponse;
@@ -106,10 +107,10 @@ class ShopApiController extends Controller
         if ($search = trim($request->query('search', ''))) {
             $query->where(function ($q) use ($search) {
                 $q->where('title', 'like', "%{$search}%")
-                  ->orWhere('short_description', 'like', "%{$search}%")
-                  ->orWhere('description', 'like', "%{$search}%")
-                  ->orWhere('category', 'like', "%{$search}%")
-                  ->orWhere('sku', 'like', "%{$search}%");
+                    ->orWhere('short_description', 'like', "%{$search}%")
+                    ->orWhere('description', 'like', "%{$search}%")
+                    ->orWhere('category', 'like', "%{$search}%")
+                    ->orWhere('sku', 'like', "%{$search}%");
             });
         }
 
@@ -210,7 +211,7 @@ class ShopApiController extends Controller
             })
             ->first();
 
-        if (!$product) {
+        if (! $product) {
             return response()->json([
                 'success' => false,
                 'message' => 'Shop product or gift card not found.',
@@ -223,7 +224,7 @@ class ShopApiController extends Controller
             ->where('id', '!=', $product->id)
             ->where(function ($q) use ($product) {
                 $q->where('category', $product->category)
-                  ->orWhere('type', $product->type);
+                    ->orWhere('type', $product->type);
             })
             ->limit(4)
             ->get()
@@ -279,6 +280,30 @@ class ShopApiController extends Controller
 
         ActivityLog::log('created', 'shop', "New Gift Card Order #{$order->order_number} submitted by {$order->buyer_email} for {$order->formatted_amount}");
 
+        $data = [
+            'order_number' => $order->order_number,
+            'amount' => $order->formatted_amount,
+            'buyer_name' => $order->buyer_name,
+            'buyer_email' => $order->buyer_email,
+            'recipient_name' => $order->recipient_name ?: $order->buyer_name,
+            'recipient_email' => $order->recipient_email ?: $order->buyer_email,
+            'details' => Emails::details([
+                'Order number' => $order->order_number,
+                'Amount' => $order->formatted_amount,
+                'Quantity' => $order->quantity,
+                'Buyer' => trim($order->buyer_name.' · '.$order->buyer_email.($order->buyer_phone ? ' · '.$order->buyer_phone : '')),
+                'Recipient' => $order->recipient_name ? trim($order->recipient_name.' · '.$order->recipient_email) : null,
+                'Delivery' => $order->delivery_type,
+                'Postal address' => $order->postal_address,
+                'Payment method' => $order->payment_method,
+                'Personal message' => $order->personal_message,
+            ]),
+            'admin_link' => route('admin.shop.orders'),
+        ];
+        $emails = app(Emails::class);
+        $emails->send('giftcard.order.staff', $data, context: ['gift_card_order_id' => $order->id]);
+        $emails->send('giftcard.order.buyer', $data, $order->buyer_email, ['gift_card_order_id' => $order->id]);
+
         return response()->json([
             'success' => true,
             'message' => "Thank you! Your gift card order #{$order->order_number} has been received. Our ticketing concierge will contact you with payment confirmation and voucher activation.",
@@ -308,7 +333,7 @@ class ShopApiController extends Controller
     {
         $order = GiftCardOrder::where('voucher_code', strtoupper(trim($voucherCode)))->first();
 
-        if (!$order) {
+        if (! $order) {
             return response()->json([
                 'success' => false,
                 'valid' => false,
@@ -318,7 +343,7 @@ class ShopApiController extends Controller
 
         $isExpired = $order->expires_at && $order->expires_at->isPast();
         $hasBalance = (float) $order->balance_remaining > 0;
-        $isValid = in_array($order->status, ['confirmed', 'issued']) && !$isExpired && $hasBalance;
+        $isValid = in_array($order->status, ['confirmed', 'issued']) && ! $isExpired && $hasBalance;
 
         return response()->json([
             'success' => true,

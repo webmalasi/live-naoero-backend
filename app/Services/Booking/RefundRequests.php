@@ -3,6 +3,7 @@
 namespace App\Services\Booking;
 
 use App\Exceptions\ApiException;
+use App\Services\Email\Emails;
 use App\Services\Notifications\BookingNotices;
 use App\Services\Support\Js;
 use App\Services\Support\Phones;
@@ -110,6 +111,17 @@ final class RefundRequests
             'updated_at' => $now,
         ]);
         app(BookingNotices::class)->refundRequested($customer, $pnr, $reference);
+        app(Emails::class)->send('booking.refund_request.staff', [
+            'reference' => $reference,
+            'pnr' => $pnr,
+            'customer_name' => trim(($who->first_name ?? '').' '.($who->last_name ?? '')) ?: 'A customer',
+            'customer_email' => $who->email ?? $who->zenith_login ?? '',
+            'passengers' => implode(', ', array_map(fn ($r) => $passengers[$r]['name'], $refs)),
+            'reason' => $input['reason'],
+            'phone' => $input['contactPhone'] ?? 'Not given',
+            'notes' => $input['details'] ?? '',
+            'admin_link' => route('admin.refund-requests.show', $id),
+        ], context: ['refund_request_id' => $id, 'pnr' => $pnr]);
 
         return self::format(DB::table('refund_requests')->where('id', $id)->first());
     }

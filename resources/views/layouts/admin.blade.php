@@ -648,6 +648,27 @@
                     </div>
                     @endif
 
+                    <!-- 6b. Email: alerts, customer emails, sent log and settings (one page) -->
+                    @canroute('admin.emails.index')
+                    @php
+                        $emailFailed = \Illuminate\Support\Facades\Schema::hasTable('email_logs') ? \App\Models\EmailLog::where('status', 'failed')->where('created_at', '>=', now()->subDays(7))->count() : 0;
+                    @endphp
+                    <div>
+                        <a href="{{ route('admin.emails.index') }}"
+                           class="flex items-center justify-between px-3.5 py-2.5 rounded-xl text-sm font-bold transition-all {{ request()->routeIs('admin.emails.*') ? 'bg-white/[0.12] text-white border-l-4 border-accent' : 'text-white/85 hover:bg-white/10 hover:text-white' }}">
+                            <div class="flex items-center gap-3">
+                                <svg class="w-5 h-5 shrink-0 {{ request()->routeIs('admin.emails.*') ? 'text-accent' : 'text-white/70' }}" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z"/>
+                                </svg>
+                                <span class="tracking-wide">Email Alerts</span>
+                            </div>
+                            @if ($emailFailed)
+                                <span class="px-1.5 py-0.5 rounded-full text-[11px] font-bold bg-rose-500 text-white" title="Emails that failed in the last 7 days">{{ $emailFailed }}</span>
+                            @endif
+                        </a>
+                    </div>
+                    @endcanroute
+
                     <!-- 7. Menu: System & Controls (Accordion) -->
                     @if (collect(['admin.system-logs.index', 'admin.zenith-events.index', 'admin.push.index', 'admin.dropdowns.index', 'admin.settings.index', 'admin.activity-logs.index', 'admin.system.index', 'admin.profile.edit'])->contains($canOpen))
                     @php

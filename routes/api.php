@@ -127,7 +127,7 @@ Route::get('/team', [TeamApiController::class, 'index'])->name('api.team.index')
 Route::prefix('careers')->group(function () {
     Route::get('/', [CareerApiController::class, 'index'])->name('api.careers.index');
     Route::get('/{identifier}', [CareerApiController::class, 'show'])->name('api.careers.show');
-    Route::post('/{id}/apply', [CareerApiController::class, 'apply'])->name('api.careers.apply');
+    Route::post('/{id}/apply', [CareerApiController::class, 'apply'])->middleware('throttle:public-forms')->name('api.careers.apply');
 });
 
 // 7. Special Offers API
@@ -139,13 +139,15 @@ Route::prefix('specials')->group(function () {
 // 8. FAQs API
 Route::get('/faqs', [FaqApiController::class, 'index'])->name('api.faqs.index');
 
-// 9. Forms & Inquiries Submission API
-Route::post('/contact', [InquiryApiController::class, 'submitContact'])->name('api.contact.submit');
-Route::post('/feedback', [InquiryApiController::class, 'submitFeedback'])->name('api.feedback.submit');
-Route::post('/group-bookings', [InquiryApiController::class, 'submitGroupBooking'])->name('api.group-bookings.submit');
-Route::post('/charter-inquiries', [InquiryApiController::class, 'submitCharter'])->name('api.charters.submit');
-Route::post('/acmi-inquiries', [InquiryApiController::class, 'submitAcmi'])->name('api.acmi.submit');
-Route::post('/freight-inquiries', [InquiryApiController::class, 'submitFreight'])->name('api.freight.submit');
+// 9. Forms & Inquiries Submission API (5 a minute, 30 an hour per network address)
+Route::middleware('throttle:public-forms')->group(function () {
+    Route::post('/contact', [InquiryApiController::class, 'submitContact'])->name('api.contact.submit');
+    Route::post('/feedback', [InquiryApiController::class, 'submitFeedback'])->name('api.feedback.submit');
+    Route::post('/group-bookings', [InquiryApiController::class, 'submitGroupBooking'])->name('api.group-bookings.submit');
+    Route::post('/charter-inquiries', [InquiryApiController::class, 'submitCharter'])->name('api.charters.submit');
+    Route::post('/acmi-inquiries', [InquiryApiController::class, 'submitAcmi'])->name('api.acmi.submit');
+    Route::post('/freight-inquiries', [InquiryApiController::class, 'submitFreight'])->name('api.freight.submit');
+});
 
 // 10. Travel Agency Contacts API
 Route::get('/agency-contacts', [AgencyContactApiController::class, 'index'])->name('api.agencies.index');
@@ -164,8 +166,8 @@ Route::prefix('gallery')->group(function () {
 
 // 13. Newsletter Subscriptions API
 Route::prefix('newsletter')->group(function () {
-    Route::post('/subscribe', [NewsletterApiController::class, 'subscribe'])->name('api.newsletter.subscribe');
-    Route::post('/unsubscribe', [NewsletterApiController::class, 'unsubscribe'])->name('api.newsletter.unsubscribe');
+    Route::post('/subscribe', [NewsletterApiController::class, 'subscribe'])->middleware('throttle:public-forms')->name('api.newsletter.subscribe');
+    Route::post('/unsubscribe', [NewsletterApiController::class, 'unsubscribe'])->middleware('throttle:public-forms')->name('api.newsletter.unsubscribe');
 });
 
 // 14. Global Site Settings, Branding & Top Header Navigation API
@@ -202,9 +204,9 @@ Route::prefix('shop')->group(function () {
     Route::get('/categories', [ShopApiController::class, 'categories'])->name('api.shop.categories');
     Route::get('/products/{identifier}', [ShopApiController::class, 'show'])->name('api.shop.show');
 });
-Route::post('/gift-cards/order', [ShopApiController::class, 'submitOrder'])->name('api.gift-cards.order');
-Route::get('/gift-cards/verify/{voucher_code}', [ShopApiController::class, 'verifyVoucher'])->name('api.gift-cards.verify');
-Route::post('/shop/orders', [ShopApiController::class, 'submitOrder'])->name('api.shop.orders.submit');
+Route::post('/gift-cards/order', [ShopApiController::class, 'submitOrder'])->middleware('throttle:public-forms')->name('api.gift-cards.order');
+Route::get('/gift-cards/verify/{voucher_code}', [ShopApiController::class, 'verifyVoucher'])->middleware('throttle:voucher-check')->name('api.gift-cards.verify');
+Route::post('/shop/orders', [ShopApiController::class, 'submitOrder'])->middleware('throttle:public-forms')->name('api.shop.orders.submit');
 
 // 16. Dynamic Master Dropdowns & Taxonomies API
 Route::prefix('dropdowns')->group(function () {
@@ -223,7 +225,7 @@ Route::prefix('locations')->group(function () {
 
 // 18. User Authentication API
 Route::prefix('auth')->group(function () {
-    Route::post('/login', [AuthApiController::class, 'login'])->name('api.auth.login');
+    Route::post('/login', [AuthApiController::class, 'login'])->middleware('throttle:staff-login')->name('api.auth.login');
     Route::get('/me', [AuthApiController::class, 'me'])->name('api.auth.me');
     Route::post('/logout', [AuthApiController::class, 'logout'])->name('api.auth.logout');
 });

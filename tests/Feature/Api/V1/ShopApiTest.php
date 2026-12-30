@@ -2,7 +2,7 @@
 
 namespace Tests\Feature\Api\V1;
 
-use App\Mail\GiftCardIssued;
+use App\Mail\TemplatedEmail;
 use App\Services\Shop\ShopCheckout;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
@@ -135,7 +135,11 @@ class ShopApiTest extends AppApiTestCase
         $this->assertMatchesRegularExpression('/^ON-500-[A-Z0-9]{4}-[A-Z0-9]{4}$/', $paid['giftCards'][0]['code']);
         $this->assertNotSame($paid['giftCards'][0]['code'], $paid['giftCards'][1]['code']);
         $this->assertSame('Happy travels', $paid['giftCards'][0]['message']);
-        Mail::assertQueued(GiftCardIssued::class, 2);
+        // Each card is emailed (Admin > Email, "Gift card") to the recipient and the buyer, with its code.
+        $cards = collect(Mail::sent(TemplatedEmail::class))->filter(fn (TemplatedEmail $m) => $m->templateKey() === 'giftcard.issued')->values();
+        $this->assertCount(2, $cards);
+        $this->assertContains('bo@example.com', $cards[0]->log->to);
+        $this->assertStringContainsString($paid['giftCards'][0]['code'], $cards[0]->log->html.$cards[1]->log->html);
 
         // The same result again changes nothing.
         $this->postJson(parse_url($payment['payUrl'], PHP_URL_PATH).'/complete', ['t' => $t, 'completeResponse' => $this->nab->jwt(['id' => '7000000000000000000001'])])

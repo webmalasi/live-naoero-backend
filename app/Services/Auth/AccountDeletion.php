@@ -3,6 +3,7 @@
 namespace App\Services\Auth;
 
 use App\Exceptions\ApiException;
+use App\Services\Email\Emails;
 use App\Services\Notifications\CustomerNotices;
 use App\Services\Support\Js;
 use Illuminate\Database\UniqueConstraintViolationException;
@@ -101,6 +102,14 @@ class AccountDeletion
         $this->notices->send($customer->id, 'account_deletion_requested', 'We received your request to delete your account',
             'Our team will review it and disable your account. Until then you can still sign in, and you can withdraw the request from your account page.',
             ['requestId' => $id], dedupeKey: "account-deletion:{$id}:requested");
+        $who = DB::table('customers')->where('id', $customer->id)->first(['first_name', 'last_name', 'email']);
+        app(Emails::class)->send('customers.deletion_request.staff', [
+            'customer_name' => trim(($who->first_name ?? '').' '.($who->last_name ?? '')) ?: 'A customer',
+            'customer_email' => $who->email ?? '',
+            'platform' => $platform === 'app' ? 'app' : 'website',
+            'reason' => self::REASONS[$reasonCode].($reasonText ? ": {$reasonText}" : ''),
+            'admin_link' => route('admin.customers.show', $customer->id),
+        ], context: ['deletion_request_id' => $id]);
 
         return ['request' => DB::table('account_deletion_requests')->where('id', $id)->first(), 'created' => true];
     }

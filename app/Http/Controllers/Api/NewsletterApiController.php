@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
 use App\Models\NewsletterSubscriber;
+use App\Services\Email\Emails;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Validator;
@@ -59,6 +60,15 @@ class NewsletterApiController extends Controller
             'is_active' => true,
             'subscribed_at' => now(),
         ]);
+
+        $data = [
+            'email' => $email,
+            'total' => number_format(NewsletterSubscriber::where('is_active', true)->count()),
+            'admin_link' => route('admin.newsletter.index'),
+        ];
+        $emails = app(Emails::class);
+        $emails->send('newsletter.subscribed.staff', $data, context: ['source' => $source]);
+        $emails->send('newsletter.subscribed.subscriber', $data, $email);
 
         return response()->json([
             'success' => true,

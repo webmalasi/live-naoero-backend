@@ -98,6 +98,10 @@ final class AdminAccess
             'careers.view' => 'View job openings and applications',
             'careers.manage' => 'Post openings and handle applications',
         ],
+        'Email' => [
+            'emails.view' => 'View Admin > Email: the email alerts, their recipients and the sent emails log',
+            'emails.manage' => 'Edit email alerts and customer emails (recipients, sender, wording), send tests and resend emails',
+        ],
         'Reports & Analytics' => [
             'analytics.view' => 'View dashboard analytics',
             'reports.export' => 'Export reports',
@@ -191,6 +195,11 @@ final class AdminAccess
         'admin.travel-info.*' => [['content.view', 'content.manage'], ['content.manage']],
         'admin.legal-documents.*' => [['content.view', 'content.manage'], ['content.manage']],
         'admin.gallery.*' => [['content.view', 'content.manage'], ['content.manage']],
+
+        // Admin > Email. Changing the mail server also needs the integrations permission.
+        'admin.emails.server' => [['emails.view'], ['settings.api']],
+        'admin.emails.server.test' => [['emails.view'], ['emails.manage', 'settings.api']],
+        'admin.emails.*' => [['emails.view', 'emails.manage'], ['emails.manage']],
 
         // System & settings (all also need the system.access master, see SECTIONS).
         'admin.system-logs.*' => [['system.logs'], ['system.logs']],

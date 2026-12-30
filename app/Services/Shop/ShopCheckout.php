@@ -3,6 +3,7 @@
 namespace App\Services\Shop;
 
 use App\Exceptions\ApiException;
+use App\Services\Email\Emails;
 use App\Services\Logging\ServerLog;
 use App\Services\Payments\NabException;
 use App\Services\Payments\NabGateway;
@@ -364,6 +365,34 @@ class ShopCheckout
         $customer = DB::table('customers')->where('id', $order->customer_id)->first(['id']);
         $issued = $this->giftCards->issue($order, $customer);
         $this->log->info('shop', 'order paid', ['order' => $order->order_number, 'transaction' => $txId, 'giftCards' => $issued]);
+        $this->emailPaidOrder($order);
+    }
+
+    /** The shop team's "new paid order" alert (Admin > Email); sent once the payment is saved. */
+    private function emailPaidOrder(object $order): void
+    {
+        $who = DB::table('customers')->where('id', $order->customer_id)->first(['first_name', 'last_name', 'email']);
+        $money = fn ($amount) => $order->currency.' '.number_format((float) $amount, 2);
+        $details = [];
+        foreach (DB::table('shop_order_items')->where('shop_order_id', $order->id)->orderBy('id')->get() as $item) {
+            $details[$item->quantity.' × '.Inventory::label($item->title, $item->variant_title ?? null)] = $money($item->line_total);
+        }
+        if ((float) $order->delivery_fee > 0) {
+            $details['Delivery'] = $money($order->delivery_fee);
+        }
+        $details['Total paid'] = $money($order->total);
+        $address = json_decode((string) ($order->shipping_address ?? ''), true);
+        if (is_array($address)) {
+            $details['Ship to'] = implode(', ', array_filter(array_map(fn ($v) => is_scalar($v) ? trim((string) $v) : '', $address)));
+        }
+        app(Emails::class)->send('shop.order_paid.staff', [
+            'order_number' => $order->order_number,
+            'total' => $money($order->total),
+            'customer_name' => trim(($who->first_name ?? '').' '.($who->last_name ?? '')) ?: $order->contact_email,
+            'customer_email' => $order->contact_email ?: ($who->email ?? ''),
+            'details' => Emails::details($details),
+            'admin_link' => route('admin.sales.show', $order->id),
+        ], context: ['shop_order_id' => $order->id]);
     }
 
     /** Records an attempt's outcome, and the matching event on the order's timeline. */

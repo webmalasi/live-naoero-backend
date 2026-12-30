@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
 use App\Models\Inquiry;
+use App\Services\Email\Emails;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
@@ -40,6 +41,8 @@ class InquiryApiController extends Controller
             'ip_address' => $request->ip(),
             'status' => 'new',
         ]);
+
+        $this->emailAbout($inquiry, $request);
 
         return response()->json([
             'success' => true,
@@ -84,6 +87,8 @@ class InquiryApiController extends Controller
             'ip_address' => $request->ip(),
             'status' => 'new',
         ]);
+
+        $this->emailAbout($inquiry, $request);
 
         return response()->json([
             'success' => true,
@@ -140,6 +145,8 @@ class InquiryApiController extends Controller
             'ip_address' => $request->ip(),
             'status' => 'new',
         ]);
+
+        $this->emailAbout($inquiry, $request);
 
         return response()->json([
             'success' => true,
@@ -202,6 +209,8 @@ class InquiryApiController extends Controller
             'status' => 'new',
         ]);
 
+        $this->emailAbout($inquiry, $request);
+
         return response()->json([
             'success' => true,
             'message' => 'Charter request received. Our flight operations team will review and respond promptly.',
@@ -252,6 +261,8 @@ class InquiryApiController extends Controller
             'ip_address' => $request->ip(),
             'status' => 'new',
         ]);
+
+        $this->emailAbout($inquiry, $request);
 
         return response()->json([
             'success' => true,
@@ -309,10 +320,34 @@ class InquiryApiController extends Controller
             'status' => 'new',
         ]);
 
+        $this->emailAbout($inquiry, $request);
+
         return response()->json([
             'success' => true,
             'message' => 'Freight quote inquiry received. Our Pacific cargo team will get back to you with rates.',
             'inquiry_id' => $inquiry->id,
         ], 201);
+    }
+
+    /**
+     * The staff alert and the confirmation to the person (Admin > Email).
+     * Never fails the form: the inquiry is already saved.
+     */
+    private function emailAbout(Inquiry $inquiry, Request $request): void
+    {
+        $data = [
+            'reference' => 'INQ-'.$inquiry->id,
+            'name' => $inquiry->name,
+            'email' => $inquiry->email,
+            'phone' => $inquiry->phone ?: 'Not given',
+            'subject' => $inquiry->subject,
+            'message' => $inquiry->message,
+            'details' => Emails::details($request->except(['_token', 'recaptcha', 'g-recaptcha-response', 'captcha', 'website'])),
+            'admin_link' => route('admin.inquiries.show', $inquiry),
+        ];
+        $emails = app(Emails::class);
+        $context = ['inquiry_id' => $inquiry->id];
+        $emails->send("inquiry.{$inquiry->type}.staff", $data, context: $context);
+        $emails->send("inquiry.{$inquiry->type}.customer", $data, $inquiry->email, $context);
     }
 }

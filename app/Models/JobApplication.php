@@ -38,6 +38,10 @@ class JobApplication extends Model
         return trim("{$this->first_name} {$this->last_name}");
     }
 
+    /**
+     * Where staff open the CV: an admin address that checks the signed-in
+     * user's permission (the file itself is on the private disk).
+     */
     public function getResumeUrlAttribute(): ?string
     {
         if (empty($this->resume_path)) {
@@ -48,6 +52,6 @@ class JobApplication extends Model
             return $this->resume_path;
         }
 
-        return asset('storage/'.ltrim($this->resume_path, '/'));
+        return route('admin.job-applications.resume', $this);
     }
 }

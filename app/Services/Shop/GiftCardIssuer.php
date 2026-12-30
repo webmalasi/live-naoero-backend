@@ -2,14 +2,12 @@
 
 namespace App\Services\Shop;
 
-use App\Mail\GiftCardIssued;
 use App\Models\GiftCardOrder;
+use App\Services\Email\Emails;
 use App\Services\Logging\ServerLog;
 use App\Services\Support\Js;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Mail;
-use Throwable;
 
 /**
  * Issues the gift cards of a paid order: one voucher (gift_card_orders,
@@ -88,12 +86,10 @@ class GiftCardIssuer
         }
         $orderId = DB::table('gift_card_orders')->where('id', $cardId)->value('shop_order_id');
         $to = array_values(array_unique(array_filter([$card->recipient_email, $card->buyer_email])));
-        try {
-            Mail::to($to)->queue(new GiftCardIssued($card));
-        } catch (Throwable $e) {
-            $this->log->warn('shop', 'gift card email not queued', ['card' => $cardId, 'error' => $e->getMessage()]);
+        $sent = app(Emails::class)->send('giftcard.issued', self::emailData($card), $to, ['gift_card_id' => $card->id, 'shop_order_id' => $orderId]);
+        if (! $sent) {
             if ($orderId) {
-                $this->events->record($orderId, 'gift_card_emailed', 'failed', "Email for {$card->voucher_code} could not be sent: {$e->getMessage()}", $staffUserId ? 'staff' : 'system', staffUserId: $staffUserId);
+                $this->events->record($orderId, 'gift_card_emailed', 'failed', "Email for {$card->voucher_code} was not sent (switched off in Admin > Email, or no address)", $staffUserId ? 'staff' : 'system', staffUserId: $staffUserId);
             }
 
             return false;
@@ -103,6 +99,24 @@ class GiftCardIssuer
         }
 
         return true;
+    }
+
+    /** The placeholders of the "Gift card" email (Admin > Email). */
+    public static function emailData(GiftCardOrder $card): array
+    {
+        $recipientFirst = $card->recipient_name ? strtok(trim($card->recipient_name), ' ') : null;
+
+        return [
+            'intro' => $card->recipient_name ? "{$card->buyer_name} sent you" : 'Your',
+            'greeting' => $card->recipient_name ? "{$recipientFirst}, {$card->buyer_name} sent you a gift" : 'Your gift card is ready',
+            'gift_message' => $card->personal_message ? '"'.$card->personal_message.'"' : '',
+            'buyer_name' => $card->buyer_name,
+            'recipient_name' => $card->recipient_name ?: $card->buyer_name,
+            'amount' => $card->formatted_amount,
+            'code' => $card->voucher_code,
+            'expires' => $card->expires_at ? $card->expires_at->format('j F Y') : 'further notice',
+            'order_number' => $card->order_number,
+        ];
     }
 
     /** The gift cards as the app shows them. */

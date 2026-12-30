@@ -88,7 +88,7 @@ Route::middleware(AuthenticateCustomer::class)->group(function () {
     Route::get('me', [ProfileController::class, 'show'])->name('api.v1.me');
     Route::patch('me', [ProfileController::class, 'update'])->name('api.v1.me.update');
     Route::get('me/avatar', [ProfileController::class, 'avatar'])->name('api.v1.me.avatar');
-    Route::put('me/avatar', [ProfileController::class, 'uploadAvatar'])->name('api.v1.me.avatar.update');
+    Route::put('me/avatar', [ProfileController::class, 'uploadAvatar'])->middleware('throttle:10,1')->name('api.v1.me.avatar.update');
     Route::delete('me/avatar', [ProfileController::class, 'deleteAvatar'])->name('api.v1.me.avatar.delete');
     // Account deletion: asked here, done by staff (the account is disabled, never deleted).
     Route::get('me/delete-request', [ProfileController::class, 'deletionStatus'])->name('api.v1.me.delete-request.show');

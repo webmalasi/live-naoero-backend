@@ -1,6 +1,7 @@
 <?php
 
 use App\Services\Booking\BookingService;
+use App\Services\Email\Emails;
 use App\Services\Guests\GuestVisits;
 use App\Services\Guests\IpLocations;
 use App\Services\Logging\ServerLog;
@@ -13,7 +14,6 @@ use Carbon\CarbonImmutable;
 use Illuminate\Foundation\Inspiring;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Schedule;
 use Illuminate\Support\Facades\Schema;
 
@@ -159,7 +159,9 @@ Artisan::command('naoero:prune', function () {
     $server = DB::table('server_logs')->where('logged_at', '<', $cutoff)->delete();
     $app = DB::table('app_logs')->where('received_at', '<', $cutoff)->delete();
     $drafts = DB::table('booking_drafts')->where('expires_at', '<', Js::dbTime(now()->subDay()))->delete();
-    $this->info("Deleted {$server} server log, {$app} app log and {$drafts} draft rows.");
+    // The sent emails log (Admin > Email) is kept for 180 days.
+    $emails = Schema::hasTable('email_logs') ? DB::table('email_logs')->where('created_at', '<', now()->subDays(180))->delete() : 0;
+    $this->info("Deleted {$server} server log, {$app} app log, {$emails} sent email and {$drafts} draft rows.");
 })->purpose('Delete old app API logs and expired booking drafts');
 
 Schedule::command('naoero:prune')->dailyAt('03:15')->withoutOverlapping();
@@ -197,33 +199,59 @@ Artisan::command('naoero:booking-payments-reconcile', function (BookingService $
 Schedule::command('naoero:booking-payments-reconcile')->everyFiveMinutes()->withoutOverlapping();
 
 /*
-| Shop inventory: a morning email to SHOP_INVENTORY_ALERT_EMAILS listing the
+| Shop inventory: a morning email (Admin > Email, "Daily low stock list") listing the
 | merchandise that is low or sold out and what to reorder. Nothing is sent
 | when everything is well stocked or no address is set.
 */
-Artisan::command('naoero:shop-low-stock', function () {
+Artisan::command('naoero:shop-low-stock', function (Emails $emails) {
     $rows = DB::table('shop_product_variants as v')->join('shop_products as p', 'p.id', '=', 'v.shop_product_id')
         ->where('v.is_active', true)->where('p.is_active', true)->where('v.track_inventory', true)
         ->orderBy('p.title')->orderBy('v.sort_order')->select('v.*', 'p.title as product_title')->get()
         ->filter(fn ($v) => in_array(Inventory::status($v), ['low_stock', 'out_of_stock'], true));
-    $to = config('naoero.shop.inventory_alert_emails', []);
-    if ($rows->isEmpty() || $to === []) {
-        $this->info("{$rows->count()} item(s) low or sold out; ".($to === [] ? 'no SHOP_INVENTORY_ALERT_EMAILS set.' : 'nothing to send.'));
+    if ($rows->isEmpty()) {
+        $this->info('0 item(s) low or sold out; nothing to send.');
 
         return;
     }
     $suggested = collect(Purchasing::suggestions())->keyBy(fn ($s) => $s['variant']->id);
-    $lines = $rows->map(fn ($v) => sprintf('- %s [%s]: %d available (%s)%s',
-        Inventory::label($v->product_title, $v->title), $v->sku, Inventory::available($v),
-        Inventory::status($v) === 'out_of_stock' ? 'SOLD OUT' : 'low',
-        isset($suggested[$v->id]) ? ', reorder '.$suggested[$v->id]['suggested'] : ''));
-    $body = "Naoero Shop stock needing attention:\n\n".$lines->implode("\n")."\n\nInventory: ".route('admin.inventory.index')
-        ."\nReorder: ".route('admin.inventory.purchase-orders.create', ['from' => 'suggestions'])."\n";
-    Mail::raw($body, fn ($m) => $m->to($to)->subject("Naoero Shop: {$rows->count()} item(s) low or sold out"));
-    $this->info("Sent the low-stock list ({$rows->count()} items) to ".implode(', ', $to).'.');
+    $details = [];
+    foreach ($rows as $v) {
+        $details[Inventory::label($v->product_title, $v->title)." [{$v->sku}]"] = Inventory::available($v).' available ('
+            .(Inventory::status($v) === 'out_of_stock' ? 'SOLD OUT' : 'low').')'.(isset($suggested[$v->id]) ? ', reorder '.$suggested[$v->id]['suggested'] : '');
+    }
+    $sent = $emails->send('shop.low_stock.staff', [
+        'count' => (string) $rows->count(),
+        'details' => $details,
+        'admin_link' => route('admin.inventory.index'),
+    ], fallbackTo: config('naoero.shop.inventory_alert_emails', []));
+    $this->info($sent ? "Sent the low-stock list ({$rows->count()} items) to ".implode(', ', $sent->to).'.' : "{$rows->count()} item(s) low or sold out; the email is switched off or has nobody to go to (Admin > Email).");
 })->purpose('Email the shop items that are low or sold out');
 
 Schedule::command('naoero:shop-low-stock')->dailyAt('08:00')->withoutOverlapping();
+
+/*
+| Ops alerts from the server watchdog and the nightly backup (deploy/ops):
+| saved in the server log (Admin > Server Logs) and emailed as set in
+| Admin > Email ("Server alert"). Never fails: an alert must not crash.
+*/
+Artisan::command('naoero:ops-alert {level : error, warn or info} {message}', function (ServerLog $log, Emails $emails) {
+    $level = in_array($this->argument('level'), ['error', 'warn', 'info'], true) ? $this->argument('level') : 'error';
+    $message = mb_substr((string) $this->argument('message'), 0, 500);
+    try {
+        $log->log($level, 'ops', $message);
+        $log->flush();
+    } catch (Throwable) {
+        // The database may be the thing that is down; the alert log file on the server still has it.
+    }
+    $emails->send('system.ops_alert', [
+        'label' => $level === 'info' ? 'Resolved' : ($level === 'warn' ? 'Warning' : 'Alert'),
+        'summary' => mb_substr($message, 0, 80),
+        'message' => $message,
+        'server' => (string) parse_url((string) config('app.url'), PHP_URL_HOST),
+        'admin_link' => route('admin.system-logs.index'),
+    ], fallbackTo: config('naoero.ops_alert_emails', []), now: true);
+    $this->info("Recorded {$level}: {$message}");
+})->purpose('Record a server watchdog or backup alert');
 
 /*
 | Flight events from Zenith: processes again events still waiting after 10

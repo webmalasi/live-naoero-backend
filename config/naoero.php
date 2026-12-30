@@ -72,6 +72,10 @@ return [
         'days_after_travel' => (int) env('GUEST_BOOKING_DAYS', 30),
     ],
 
+    // Who is emailed when the server watchdog or a backup reports a problem
+    // (comma separated; needs a real MAIL_MAILER). Always in the server log too.
+    'ops_alert_emails' => array_values(array_filter(array_map('trim', explode(',', (string) env('OPS_ALERT_EMAILS', ''))))),
+
     // Write each log entry to the server_logs table as well as the log file.
     'server_logs' => (bool) env('NAOERO_SERVER_LOGS', true),
 

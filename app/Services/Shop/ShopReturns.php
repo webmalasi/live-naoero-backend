@@ -4,6 +4,7 @@ namespace App\Services\Shop;
 
 use App\Exceptions\ApiException;
 use App\Models\ActivityLog;
+use App\Services\Email\Emails;
 use App\Services\Support\Js;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
@@ -166,6 +167,18 @@ class ShopReturns
             $what = implode(', ', array_map(fn ($r) => "{$r[1]} × ".Inventory::label($r[0]->title, $r[0]->variant_title).($r[2] ? ' for '.$r[2]->title : ''), $rows));
             $this->events->record($order->id, 'return_requested', 'pending', ucfirst($input['type'])." {$number} requested: {$what} (".self::REASONS[$input['reason']].')', 'customer',
                 detail: ['returnId' => $id, 'status' => 'requested']);
+            $who = DB::table('customers')->where('id', $customer->id)->first(['first_name', 'last_name', 'email']);
+            app(Emails::class)->send('shop.return_requested.staff', [
+                'return_number' => $number,
+                'order_number' => $order->order_number,
+                'type' => $input['type'],
+                'customer_name' => trim(($who->first_name ?? '').' '.($who->last_name ?? '')) ?: ($order->contact_email ?? 'A customer'),
+                'customer_email' => $order->contact_email ?? ($who->email ?? ''),
+                'items' => $what,
+                'reason' => self::REASONS[$input['reason']],
+                'notes' => $input['details'] ?? '',
+                'admin_link' => route('admin.sales.returns.show', $id),
+            ], context: ['return_id' => $id, 'shop_order_id' => $order->id]);
 
             return $this->present(DB::table('shop_return_requests')->find($id));
         });

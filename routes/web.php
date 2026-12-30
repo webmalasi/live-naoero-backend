@@ -11,6 +11,7 @@ use App\Http\Controllers\Admin\CustomerController;
 use App\Http\Controllers\Admin\DashboardController;
 use App\Http\Controllers\Admin\DestinationController;
 use App\Http\Controllers\Admin\DropdownOptionController;
+use App\Http\Controllers\Admin\EmailController;
 use App\Http\Controllers\Admin\FaqController;
 use App\Http\Controllers\Admin\FleetController;
 use App\Http\Controllers\Admin\FlightBookingController;
@@ -51,6 +52,7 @@ use App\Http\Controllers\Auth\AuthController;
 use App\Http\Middleware\EmbeddedAdmin;
 use App\Http\Middleware\EnforceAdminPermission;
 use App\Http\Middleware\EnsureUserIsActive;
+use App\Http\Middleware\RejectUnsafeUploads;
 use Illuminate\Support\Facades\Route;
 
 // Redirect root to dashboard (or login if guest)
@@ -75,7 +77,7 @@ Route::permanentRedirect('/login', '/admin/login');
 // Admin Panel Routes
 Route::prefix('admin')
     ->name('admin.')
-    ->middleware(['auth', EnsureUserIsActive::class, EnforceAdminPermission::class, EmbeddedAdmin::class])
+    ->middleware(['auth', EnsureUserIsActive::class, EnforceAdminPermission::class, 'throttle:admin-writes', RejectUnsafeUploads::class, EmbeddedAdmin::class])
     ->group(function () {
         // Guest visits: every hit on the website's /return-main (read only)
         Route::get('/guest-visits', [GuestVisitController::class, 'index'])->name('guest-visits.index');
@@ -141,6 +143,7 @@ Route::prefix('admin')
 
         // Job Applications
         Route::get('/job-applications', [JobApplicationController::class, 'index'])->name('job-applications.index');
+        Route::get('/job-applications/{application}/resume', [JobApplicationController::class, 'resume'])->name('job-applications.resume');
         Route::patch('/job-applications/{application}/status', [JobApplicationController::class, 'updateStatus'])->name('job-applications.status');
         Route::delete('/job-applications/{application}', [JobApplicationController::class, 'destroy'])->name('job-applications.destroy');
 
@@ -226,6 +229,22 @@ Route::prefix('admin')
         Route::resource('notices', NoticeController::class)->except(['show']);
 
         // Customer Notifications: general notifications to every customer's inbox and phone
+        // Admin > Email: email alerts, customer emails, the sent log and the email settings
+        Route::prefix('emails')->name('emails.')->controller(EmailController::class)->group(function () {
+            Route::get('/', 'index')->name('index');
+            Route::get('/templates/{template}', 'show')->where('template', '[a-z0-9._]+')->name('templates.show');
+            Route::put('/templates/{template}', 'update')->where('template', '[a-z0-9._]+')->name('templates.update');
+            Route::patch('/templates/{template}/toggle', 'toggle')->where('template', '[a-z0-9._]+')->name('templates.toggle');
+            Route::post('/templates/{template}/preview', 'preview')->where('template', '[a-z0-9._]+')->name('templates.preview');
+            Route::post('/templates/{template}/test', 'test')->where('template', '[a-z0-9._]+')->name('templates.test');
+            Route::post('/templates/{template}/reset', 'reset')->where('template', '[a-z0-9._]+')->name('templates.reset');
+            Route::put('/settings', 'settings')->name('settings');
+            Route::put('/server', 'server')->name('server');
+            Route::post('/server/test', 'serverTest')->name('server.test');
+            Route::get('/log/{log}', 'log')->whereNumber('log')->name('log.show');
+            Route::post('/log/{log}/resend', 'resend')->whereNumber('log')->name('log.resend');
+        });
+
         Route::patch('/announcements/{announcement}/toggle', [CustomerAnnouncementController::class, 'toggle'])->whereNumber('announcement')->name('announcements.toggle');
         Route::resource('announcements', CustomerAnnouncementController::class)->except(['show'])->whereNumber('announcement');
 
