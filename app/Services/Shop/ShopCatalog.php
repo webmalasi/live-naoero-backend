@@ -34,10 +34,9 @@ class ShopCatalog
         if (! str_starts_with($url, 'http')) {
             return ltrim($url, '/');
         }
-        // Our own hosts, current and earlier (the backend moved from the nip.io
-        // name and the bare IP to api.napacificbridge.info).
+        // Our own backend hosts (this server, its pay page and the other naoero.own_hosts).
         $ours = [parse_url((string) config('app.url'), PHP_URL_HOST), parse_url((string) config('naoero.shop.pay_origin'), PHP_URL_HOST),
-            'api.napacificbridge.info', 'naoero.37.60.224.111.nip.io', '37.60.224.111'];
+            ...config('naoero.own_hosts.backend', [])];
 
         return in_array(parse_url($url, PHP_URL_HOST), array_filter($ours), true) ? ltrim((string) parse_url($url, PHP_URL_PATH), '/') : $url;
     }

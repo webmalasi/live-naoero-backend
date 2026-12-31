@@ -127,4 +127,28 @@ return [
         'order_page_url' => (string) env('SHOP_ORDER_PAGE_URL', ''),
     ],
 
+    // Our own addresses: the .info (live) and .co.in (AWS) servers. Content saved with any of them
+    // (links and images in posts, pages, FAQs...) is sent out with this
+    // server's own address instead (APP_URL for the backend, WEBSITE_URL for
+    // the website), so each server stands alone whatever the data says.
+    // Extra host names can be added, comma-separated.
+    'own_hosts' => [
+        'backend' => array_values(array_unique(array_filter(array_merge(
+            ['api.napacificbridge.info', 'api.napacificbridge.co.in'],
+            array_map('trim', explode(',', strtolower((string) env('OWN_BACKEND_HOSTS', '')))),
+        )))),
+        'website' => array_values(array_unique(array_filter(array_merge(
+            ['napacificbridge.info', 'www.napacificbridge.info', 'napacificbridge.co.in', 'www.napacificbridge.co.in'],
+            array_map('trim', explode(',', strtolower((string) env('OWN_WEBSITE_HOSTS', '')))),
+        )))),
+    ],
+
+    // Scheduled tasks that act outside this server's own database: push
+    // notifications to customers' phones, and checking pending payments with
+    // NAB and Zenith. Leave on for the live server only. A test server with a
+    // copy of the live data sets NAOERO_SCHEDULE_EXTERNAL=false, so its
+    // scheduler runs everything else without contacting customers or
+    // repeating what the live server already does.
+    'schedule_external' => (bool) env('NAOERO_SCHEDULE_EXTERNAL', true),
+
 ];

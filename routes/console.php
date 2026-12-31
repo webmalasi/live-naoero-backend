@@ -183,7 +183,7 @@ Artisan::command('naoero:shop-reconcile', function (ShopCheckout $checkout) {
     $this->info("Checked {$pending->count()} unpaid orders, cancelled {$expired} expired.");
 })->purpose('Confirm missed shop payments and expire unpaid shop orders');
 
-Schedule::command('naoero:shop-reconcile')->everyFiveMinutes()->withoutOverlapping();
+Schedule::command('naoero:shop-reconcile')->everyFiveMinutes()->withoutOverlapping()->onOneServer()->when(fn () => config('naoero.schedule_external'));
 
 /*
 | Flights: bookings paid at the airline whose answer never reached us (the
@@ -196,7 +196,7 @@ Artisan::command('naoero:booking-payments-reconcile', function (BookingService $
     $this->info("Checked {$result['checked']} unpaid bookings, {$result['confirmed']} confirmed.");
 })->purpose('Confirm flight payments whose result never reached us');
 
-Schedule::command('naoero:booking-payments-reconcile')->everyFiveMinutes()->withoutOverlapping();
+Schedule::command('naoero:booking-payments-reconcile')->everyFiveMinutes()->withoutOverlapping()->onOneServer()->when(fn () => config('naoero.schedule_external'));
 
 /*
 | Shop inventory: a morning email (Admin > Email, "Daily low stock list") listing the
@@ -227,7 +227,7 @@ Artisan::command('naoero:shop-low-stock', function (Emails $emails) {
     $this->info($sent ? "Sent the low-stock list ({$rows->count()} items) to ".implode(', ', $sent->to).'.' : "{$rows->count()} item(s) low or sold out; the email is switched off or has nobody to go to (Admin > Email).");
 })->purpose('Email the shop items that are low or sold out');
 
-Schedule::command('naoero:shop-low-stock')->dailyAt('08:00')->withoutOverlapping();
+Schedule::command('naoero:shop-low-stock')->dailyAt('08:00')->withoutOverlapping()->onOneServer();
 
 /*
 | Ops alerts from the server watchdog and the nightly backup (deploy/ops):
@@ -279,7 +279,7 @@ Artisan::command('naoero:zenith-events {id?} {--failed}', function (FlightEvents
     $this->info('Processed '.count($ids).' Zenith event(s).');
 })->purpose('Process Zenith flight events that are still waiting or failed');
 
-Schedule::command('naoero:zenith-events --failed')->everyTenMinutes()->withoutOverlapping();
+Schedule::command('naoero:zenith-events --failed')->everyTenMinutes()->withoutOverlapping()->onOneServer()->when(fn () => config('naoero.schedule_external'));
 
 // What arrived from Zenith and what became of it. Run it inside the app
 // container (docker exec naoero-laravel-app php artisan ...): the host has
@@ -329,4 +329,4 @@ Schedule::command('naoero:geoip-update')->monthlyOn(3, '04:10')->withoutOverlapp
 | General notifications to every customer: send those whose start time
 | has come, take ended ones out of the inboxes (CustomerAnnouncements).
 */
-Schedule::command('naoero:announcements')->everyMinute()->withoutOverlapping(10);
+Schedule::command('naoero:announcements')->everyMinute()->withoutOverlapping(10)->onOneServer()->when(fn () => config('naoero.schedule_external'));

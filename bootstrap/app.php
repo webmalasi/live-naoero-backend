@@ -2,6 +2,7 @@
 
 use App\Exceptions\ApiErrors;
 use App\Exceptions\ApiException;
+use App\Http\Middleware\LocaliseOwnUrls;
 use App\Http\Middleware\LogApiRequest;
 use App\Services\Logging\ServerLog;
 use Illuminate\Foundation\Application;
@@ -28,7 +29,8 @@ return Application::configure(basePath: dirname(__DIR__))
         },
     )
     ->withMiddleware(function (Middleware $middleware): void {
-        //
+        // Content saved with another of our addresses goes out with this server's own.
+        $middleware->append(LocaliseOwnUrls::class);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         $exceptions->shouldRenderJsonWhen(

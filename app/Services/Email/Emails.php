@@ -6,6 +6,7 @@ use App\Jobs\SendEmail;
 use App\Mail\TemplatedEmail;
 use App\Models\EmailLog;
 use App\Models\EmailTemplate;
+use App\Services\Content\OwnAddresses;
 use App\Services\Logging\ServerLog;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\Crypt;
@@ -280,13 +281,13 @@ class Emails
         return [
             'subject' => mb_substr(EmailBody::fill($template->subject, $data), 0, 300) ?: 'Naoero Airlines',
             'heading' => $heading,
-            'html' => $html,
-            'text' => $text,
+            'html' => app(OwnAddresses::class)->localise($html),
+            'text' => app(OwnAddresses::class)->localise($text),
             'from_name' => $template->from_name ?: $settings['from_name'],
             'from_address' => $template->from_address ?: $settings['from_address'],
             'reply_to' => filter_var($replyTo, FILTER_VALIDATE_EMAIL) ? $replyTo : null,
             'button_label' => $buttonLabel,
-            'button_url' => $buttonUrl,
+            'button_url' => $buttonUrl === null ? null : app(OwnAddresses::class)->localise($buttonUrl),
         ];
     }
 

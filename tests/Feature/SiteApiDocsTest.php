@@ -17,7 +17,8 @@ class SiteApiDocsTest extends TestCase
         $this->get('/api/docs')->assertOk()->assertSee('Swagger')->assertSee('/api/openapi.json', false);
         $spec = $this->getJson('/api/openapi.json')->assertOk()->json();
         $this->assertSame('3.1.0', $spec['openapi']);
-        $this->assertSame('https://api.napacificbridge.info/api', $spec['servers'][0]['url']);
+        // Written with the live address; each server shows its own.
+        $this->assertSame(rtrim((string) config('app.url'), '/').'/api', $spec['servers'][0]['url']);
     }
 
     public function test_the_reference_matches_the_routes(): void

@@ -204,8 +204,23 @@ class BookingController extends ApiController
             'X-Content-Type-Options' => 'nosniff',
             'X-Robots-Tag' => 'noindex, nofollow',
             // Only our own pages and the website may frame it.
-            'Content-Security-Policy' => "frame-ancestors 'self' https://napacificbridge.info https://*.napacificbridge.info",
+            'Content-Security-Policy' => 'frame-ancestors '.$this->frameAncestors(),
         ]);
+    }
+
+    /** 'self', the live website and the website this server is set up for (WEBSITE_URL). */
+    private function frameAncestors(): string
+    {
+        $sites = ['napacificbridge.info'];
+        $website = parse_url((string) config('app.website_url'), PHP_URL_HOST);
+        if (is_string($website) && preg_match('/^[a-z0-9.-]+$/i', $website)) {
+            $sites[] = preg_replace('/^www\./i', '', strtolower($website));
+        }
+
+        return collect(array_unique($sites))
+            ->flatMap(fn (string $host) => ["https://{$host}", "https://*.{$host}"])
+            ->prepend("'self'")
+            ->implode(' ');
     }
 
     /**

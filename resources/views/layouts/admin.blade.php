@@ -230,9 +230,9 @@
             
             <div class="flex flex-col h-full">
                 <!-- Brand Header -->
-                <div class="h-20 flex items-center justify-between px-5 bg-white border-b border-white/10 shrink-0">
+                <div class="h-20 flex items-center justify-between pl-3 pr-3 bg-white border-b border-white/10 shrink-0">
                     <a href="{{ route('admin.dashboard') }}" class="flex items-center gap-3 group">
-                        <img src="{{ asset('assets/logo.png') }}" alt="Naoero Airlines" class="h-14 w-auto object-contain group-hover:scale-105 transition-transform">
+                        <img src="{{ asset('assets/logo.png') }}" alt="Naoero Airlines" class="h-[72px] w-auto max-w-[248px] object-contain object-left origin-left group-hover:scale-[1.03] transition-transform">
                     </a>
 
                     <!-- Close Button on Mobile -->

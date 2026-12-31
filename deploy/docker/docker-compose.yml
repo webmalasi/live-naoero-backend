@@ -1,7 +1,17 @@
 # Naoero Laravel backend on the app server. The code lives on the host in
 # /var/www/naoero-laravel; nginx (host) serves public/ and passes PHP to
-# the app container on 127.0.0.1:9020. Host networking lets the containers
-# reach PostgreSQL on 127.0.0.1:5545.
+# the app container on 127.0.0.1:9020.
+#
+# Database: Amazon RDS PostgreSQL (ap-southeast-2), over SSL. The
+# connection details are NOT in this file: they live only in the server's
+# /var/www/naoero-laravel/.env (DB_HOST, DB_PORT, DB_DATABASE,
+# DB_USERNAME, DB_PASSWORD in single quotes, DB_SSLMODE=require), which
+# Laravel reads through the mounted code folder. RDS is private to its
+# VPC, so this host must be inside that VPC (or allowed by the RDS
+# security group) to connect.
+#
+# Host networking keeps php-fpm on loopback (127.0.0.1:9020) for nginx and
+# lets the containers reach RDS and Redis like the host does.
 name: naoero-laravel
 
 x-php: &php
@@ -10,6 +20,11 @@ x-php: &php
   restart: unless-stopped
   volumes:
     - /var/www/naoero-laravel:/var/www/html
+  logging:
+    driver: json-file
+    options:
+      max-size: "20m"
+      max-file: "5"
 
 services:
   app:
@@ -21,7 +36,11 @@ services:
     <<: *php
     container_name: naoero-laravel-queue
     user: www-data
+    # A job that loses the database connection is retried (3 tries)
+    # instead of being lost.
     command: php artisan queue:work --sleep=3 --tries=3 --max-time=3600
+    # Let a running job (an email, a Zenith call) finish on restart.
+    stop_grace_period: 90s
     depends_on: [app]
 
   scheduler:

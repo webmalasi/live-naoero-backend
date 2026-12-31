@@ -246,7 +246,11 @@ class BookingApiTest extends AppApiTestCase
         $page->assertHeader('Content-Type', 'text/html; charset=utf-8')->assertHeader('Referrer-Policy', 'no-referrer')
             ->assertHeader('X-Robots-Tag', 'noindex, nofollow');
         $this->assertStringContainsString('no-store', $page->headers->get('Cache-Control'));
-        $this->assertStringContainsString("frame-ancestors 'self'", $page->headers->get('Content-Security-Policy'));
+        $this->assertStringContainsString("frame-ancestors 'self' https://napacificbridge.info https://*.napacificbridge.info", $page->headers->get('Content-Security-Policy'));
+        // A server set up for another website (e.g. the AWS test site) lets that site frame it too.
+        config(['app.website_url' => 'https://www.napacificbridge.co.in']);
+        $this->assertSame("frame-ancestors 'self' https://napacificbridge.info https://*.napacificbridge.info https://napacificbridge.co.in https://*.napacificbridge.co.in",
+            $this->get($form)->assertOk()->headers->get('Content-Security-Policy'));
         $html = $page->getContent();
         $this->assertStringContainsString('<base href="https://tstws2.ttinteractive.com/">', $html);
         $this->assertStringContainsString('naoero-mobile-payment', $html);
